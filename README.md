@@ -1,6 +1,6 @@
 # NirCode TuitionPro
 
-Phase 1 provides a responsive centre workspace, role-based access, platform administration and a PostgreSQL-backed Django REST API.
+TuitionPro provides a responsive centre workspace and student directory backed by PostgreSQL and Django REST.
 
 ## Windows setup
 
@@ -41,3 +41,9 @@ npm.cmd run dev
 ```
 
 Open [TuitionPro](http://localhost:5173) or [platform administration](http://localhost:5173/admin/). Use the superuser to create tuition centres, staff accounts and memberships. Platform administration uses its own Django session. See [the testing guide](TESTING_GUIDE.md) for isolated test setup.
+
+## Student administration
+
+Open Students, then create a batch with tuition days and timings in Academic setup. Assign a teacher to make that batch visible in their directory. Use Admit student to register a profile and add an optional photograph from the saved profile. The directory provides filters, paging and CSV or Excel export. Archived students remain accessible through Archived only.
+
+See the Supabase setup guide for configuring the private photo bucket. Local photographs live under the ignored .local/student-photos directory and are served through the same authenticated API.

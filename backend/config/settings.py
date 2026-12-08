@@ -28,7 +28,7 @@ DATABASES = {"default": postgres_settings(ENVIRONMENT)}
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
-    "corsheaders", "rest_framework", "rest_framework_simplejwt.token_blacklist", "workspace",
+    "corsheaders", "rest_framework", "rest_framework_simplejwt.token_blacklist", "workspace", "students",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -93,3 +93,13 @@ TIME_ZONE = "Asia/Kolkata"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_STORAGE_SERVICE_KEY = os.getenv("SUPABASE_STORAGE_SERVICE_KEY", "")
+
+SUPABASE_STUDENT_PHOTO_BUCKET = os.getenv("SUPABASE_STUDENT_PHOTO_BUCKET", "student-photos")
+STUDENT_PHOTO_STORAGE = (
+    "local" if ENVIRONMENT == "test" else os.getenv(
+        "STUDENT_PHOTO_STORAGE", "supabase" if PRODUCTION or SUPABASE_URL else "local",
+    )
+)
+STUDENT_PHOTO_ROOT = BASE_DIR.parent / ".local" / (
+    "test-student-photos" if ENVIRONMENT == "test" else "student-photos"
+)

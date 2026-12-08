@@ -4,10 +4,12 @@ Phase 1 migrations create UUID centres with unique slugs, memberships with uniqu
 
 | Phase | Planned entities and invariants |
 | --- | --- |
-| 2 | Student, Guardian, StudentGuardian, Standard, Board, Medium, Batch, Enrollment. Unique tenant/student code and tenant-validated foreign keys. Archive students with history. |
+| 2 | Student, Guardian, AcademicOption, Batch, PhotoDeletion. Enrollment fields live on Student; standards are constrained choices. AcademicOption stores tenant-scoped boards and mediums. Guardian contacts belong to a student. |
 | 3 | FeeStructure, FeeRevision, MonthlyFee, FeeAdjustment, Payment, PaymentAllocation, PaymentReversal. Unique tenant/student/period billing key and payment reference. Decimal amounts, effective-date pricing and immutable billing snapshots. |
 | 4 | AttendanceSession and AttendanceRecord. Unique student/session membership; sessions scoped to batch and local date. |
 | 5 | NotificationTemplate and Notification. Tenant visibility and distinct preparation, initiation and confirmed delivery states. |
 | 6–8 | Tenant settings, reporting indexes and audited operational procedures. |
 
 Use UUID or stable identifiers for public resources, UTC timestamps, and tenant-local calendar dates. Add database constraints alongside application validation. Use protected foreign keys for financial history.
+
+The student UUID and generated code are stable. PostgreSQL enforces unique codes and a centre-scoped admission fingerprint derived from normalized name, date of birth and primary guardian phone. Archiving preserves the student and guardian rows, changes their status to discontinued and records an archive timestamp. The photo field stores only a private object key. Replaced or removed keys remain in PhotoDeletion until cleanup succeeds.

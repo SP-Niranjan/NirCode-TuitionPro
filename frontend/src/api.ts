@@ -14,7 +14,17 @@ class ApiError extends Error {
 async function read<T>(response: Response): Promise<T> {
   if (response.ok) return response.status === 204 ? undefined as T : response.json()
   const error = await response.json().catch(() => ({}))
-  throw new ApiError(response.status, error.detail ?? error.name?.[0] ?? 'The request could not be completed.')
+  throw new ApiError(response.status, firstMessage(error) ?? 'The request could not be completed.')
+}
+
+function firstMessage(value: unknown): string | undefined {
+  if (typeof value === 'string') return value
+  if (value && typeof value === 'object') {
+    for (const entry of Object.values(value)) {
+      const message = firstMessage(entry)
+      if (message) return message
+    }
+  }
 }
 
 async function session<T>(route: string, data: object = {}): Promise<T> {
@@ -43,16 +53,24 @@ export function restore(): Promise<boolean> {
   return refresh
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function authorizedResponse(path: string, init: RequestInit = {}): Promise<Response> {
   const send = () => fetch('/api/' + path, {
-    ...init, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + access },
+    ...init, headers: {
+      ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      Authorization: 'Bearer ' + access,
+    },
   })
   let response = await send()
   if (response.status === 401) {
     if (await restore()) response = await send()
     else window.dispatchEvent(new Event('session-expired'))
   }
-  return read<T>(response)
+  if (!response.ok) await read(response)
+  return response
+}
+
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return read<T>(await authorizedResponse(path, init))
 }
 
 export const account = () => request<Account>('me/')

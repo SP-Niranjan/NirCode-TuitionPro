@@ -1,0 +1,43 @@
+﻿import csv
+
+from django.http import HttpResponse
+from openpyxl import Workbook
+
+HEADERS = ("Student ID", "Name", "Standard", "Board", "Medium", "Batch",
+           "Admission date", "Status", "Archived", "Primary guardian", "Primary phone")
+
+
+def spreadsheet_text(value):
+    if value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r", "\n")):
+        return "'" + value
+    return value
+
+
+def export_rows(students):
+    for student in students.iterator(chunk_size=500):
+        guardians = student.guardians.all()
+        primary = guardians[0] if guardians else None
+        yield (
+            student.code, student.full_name, student.standard, student.board.name, student.medium.name,
+            student.batch.name, student.admission_date.isoformat(), student.status,
+            "Yes" if student.archived_at else "No", primary.name if primary else "", primary.phone if primary else "",
+        )
+
+
+def student_export(students, extension):
+    if extension == "csv":
+        response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
+        writer = csv.writer(response)
+        writer.writerow(HEADERS)
+        for row in export_rows(students):
+            writer.writerow([spreadsheet_text(value) for value in row])
+    else:
+        response = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        workbook = Workbook(write_only=True)
+        sheet = workbook.create_sheet("Students")
+        sheet.append(HEADERS)
+        for row in export_rows(students):
+            sheet.append([spreadsheet_text(value) for value in row])
+        workbook.save(response)
+    response["Content-Disposition"] = f'attachment; filename="students.{extension}"'
+    return response

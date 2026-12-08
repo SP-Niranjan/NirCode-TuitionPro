@@ -1,9 +1,10 @@
-from django.urls import path
+from django.urls import include, path
 
 from workspace.admin import platform_admin
 from workspace.views import AccountView, CentreView, CsrfView, LoginView, LogoutView, RefreshView
 
 urlpatterns = [
+    path("api/centres/<uuid:centre_id>/", include("students.urls")),
     path("admin/", platform_admin.urls),
     path("api/auth/csrf/", CsrfView.as_view()),
     path("api/auth/login/", LoginView.as_view()),

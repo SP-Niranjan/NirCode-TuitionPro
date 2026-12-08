@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { account, centre, login, logout, rename, restore } from './api'
 import type { Account, Workspace } from './api'
 import { canEditCentre, roles } from './roles'
+import { StudentWorkspace } from './StudentWorkspace'
 
 function Brand() {
   return <div className="brand">
@@ -23,6 +24,7 @@ export function App() {
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [section, setSection] = useState<'centre' | 'students'>('centre')
   const [dark, setDark] = useState(() => localStorage.getItem('tuitionpro-theme') === 'dark')
 
   function applyUser(current: Account) {
@@ -31,6 +33,7 @@ export function App() {
   }
 
   function clearSession() {
+    setSection('centre')
     setUser(null)
     setId('')
     setEditing(false)
@@ -143,7 +146,10 @@ export function App() {
     <aside className={'sidebar' + (menu ? ' open' : '')} id="workspace-nav">
       <div className="desktop-brand"><Brand /></div>
       <nav aria-label="Workspace">
-        <a href="#workspace" className="active-link" aria-current="page" onClick={() => setMenu(false)}>Centre workspace</a>
+        <a href="#workspace" className={section === 'centre' ? 'active-link' : undefined}
+          aria-current={section === 'centre' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('centre') }}>Centre workspace</a>
+        {id && <a href="#workspace" className={section === 'students' ? 'active-link' : undefined}
+          aria-current={section === 'students' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('students') }}>Students</a>}
         {user.platformRole && <a href="/admin/">Platform administration</a>}
       </nav>
       <div className="sidebar-footer"><p>{user.username}</p>{theme}
@@ -152,7 +158,7 @@ export function App() {
     </aside>
     <main className="workspace" id="workspace">
       <header className="page-header">
-        <h1>Centre workspace</h1>
+        <h1>{section === 'students' ? 'Students' : 'Centre workspace'}</h1>
         {!!user.centres.length && <label>Active centre
           <select value={id} disabled={busy} onChange={event => {
             setId(event.target.value); setError(''); setNotice('')
@@ -167,7 +173,8 @@ export function App() {
         <p>{user.platformRole ? 'Create a centre in platform administration.' : 'Ask your administrator to assign you to a centre.'}</p>
       </section>}
       {id && loading && <p role="status">Loading centre…</p>}
-      {workspace && <section className="panel">
+      {workspace && section === 'students' && <StudentWorkspace key={workspace.id} centre={workspace} />}
+      {workspace && section === 'centre' && <section className="panel">
         <div className="panel-header"><h2>Centre details</h2>
           {!editing && canEditCentre(workspace.role) &&
             <button type="button" className="quiet bordered" onClick={() => setEditing(true)}>Edit name</button>}
