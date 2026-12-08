@@ -1,4 +1,4 @@
-﻿import uuid
+import uuid
 
 from django.db import models
 from django.db.models.functions import Lower
@@ -72,6 +72,7 @@ class Student(models.Model):
         indexes = [
             models.Index(fields=["centre", "archived_at", "full_name"]),
             models.Index(fields=["centre", "standard", "status"]),
+            models.Index(fields=["centre", "admission_date"], name="students_centre_admission_idx"),
         ]
         constraints = [
             models.UniqueConstraint(fields=["centre", "admission_fingerprint"], name="unique_student_admission"),

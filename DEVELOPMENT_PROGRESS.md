@@ -120,3 +120,19 @@ Implemented role-scoped fee, payment, attendance and announcement drafts, indivi
 ### Changed files and next phase
 
 Added backend/notifications, its migrations and tests, the Notification workspace and browser tests, and updated the schema, architecture and API documentation. Phase 6 has not started.
+
+## Phase 6 — Dashboard, reports and analytics
+
+Added centre and platform dashboards, Chart.js visualizations with accessible data tables, and 31 report options covering finance, student enrollment, attendance and notifications. Tenant and role permissions apply to metrics, reports and exports. Financial analytics separate payment-day receipts and reversal-day deductions from the live bill allocation ledger. Reports include server-side filters, sort, pagination, exact totals and formula-safe CSV and XLSX exports.
+
+### Verification
+
+- Isolated PostgreSQL 17.12. Both index migrations applied from the Phase 5 schema. Verified existing fee rules and notification templates remained present. Migration drift check passed.
+- Pytest: 41 passed, including cash and allocation separation, advances, reversals, discounts and concessions, attendance rates, lifecycle dates, exposure across roles and tenants, exact export totals and CSV/XLSX formula protection.
+- Vitest: 13 passed. TypeScript and the Vite production build passed. npm reported zero known vulnerabilities at dependency installation.
+- Playwright with Chrome: 8 passed. Verified database-backed charts, filtered report export and layout widths of 390, 768 and 1366 pixels. Phases 1–5 passed their browser regressions using synthetic records and a mocked WhatsApp handoff.
+- The environment template contains placeholders. The private environment stayed ignored and unchanged. No test, migration or write reached Supabase V2.
+
+### Changed files and next phase
+
+Added backend/reporting, dashboard and reporting UI, local tests and PostgreSQL indexes. Updated shared spreadsheet sanitization, fee display for signed amounts, the API documentation, architecture and schema. Phase 7 has not started.

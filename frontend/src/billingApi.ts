@@ -39,7 +39,7 @@ export function monthDate(month: string) {
 const integer = new Intl.NumberFormat('en-IN')
 export function rupees(amount: string) {
   const [whole, fractional = ''] = amount.split('.')
-  return '₹' + integer.format(BigInt(whole)) + '.' + fractional.padEnd(2, '0')
+  return '₹' + (whole.startsWith('-') ? '-' : '') + integer.format(BigInt(whole.replace(/^-/, ''))) + '.' + fractional.padEnd(2, '0')
 }
 
 export const paymentMethods = {

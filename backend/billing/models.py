@@ -1,4 +1,4 @@
-﻿import uuid
+import uuid
 from decimal import Decimal
 
 from django.conf import settings
@@ -134,6 +134,10 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ["-paid_on", "-id"]
+        indexes = [
+            models.Index(fields=["centre", "paid_on"], name="billing_centre_paid_on_idx"),
+            models.Index(fields=["centre", "reversed_at"], condition=models.Q(reversed_at__isnull=False), name="billing_centre_reversed_idx"),
+        ]
         constraints = [
             models.UniqueConstraint(fields=["centre", "request_id"], name="unique_payment_request"),
             models.UniqueConstraint(fields=["centre", "method", "external_ref"], condition=~models.Q(external_ref=""), name="unique_payment_external_reference"),

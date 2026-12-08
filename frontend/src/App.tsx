@@ -7,6 +7,7 @@ import { StudentWorkspace } from './StudentWorkspace'
 import { BillingWorkspace } from './BillingWorkspace'
 import { AttendanceToday, AttendanceWorkspace } from './AttendanceWorkspace'
 import { NotificationWorkspace } from './NotificationWorkspace'
+import { AnalyticsWorkspace, PlatformOverview } from './AnalyticsWorkspace'
 import type { BillingStudent } from './billingApi'
 
 function Brand() {
@@ -28,7 +29,7 @@ export function App() {
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [section, setSection] = useState<'centre' | 'students' | 'billing' | 'attendance' | 'notifications'>('centre')
+  const [section, setSection] = useState<'centre' | 'students' | 'billing' | 'attendance' | 'notifications' | 'dashboard' | 'reports' | 'platform'>('centre')
   const [attendanceStudent, setAttendanceStudent] = useState<{ id: string; name: string }>()
   const [billingStudent, setBillingStudent] = useState<BillingStudent>()
   const [dark, setDark] = useState(() => localStorage.getItem('tuitionpro-theme') === 'dark')
@@ -158,6 +159,10 @@ export function App() {
       <nav aria-label="Workspace">
         <a href="#workspace" className={section === 'centre' ? 'active-link' : undefined}
           aria-current={section === 'centre' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('centre') }}>Centre workspace</a>
+        {id && <a href="#workspace" className={section === 'dashboard' ? 'active-link' : undefined}
+          aria-current={section === 'dashboard' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('dashboard') }}>Dashboard</a>}
+        {id && <a href="#workspace" className={section === 'reports' ? 'active-link' : undefined}
+          aria-current={section === 'reports' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('reports') }}>Reports</a>}
         {id && <a href="#workspace" className={section === 'students' ? 'active-link' : undefined}
           aria-current={section === 'students' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('students') }}>Students</a>}
         {canBill && <a href="#workspace" className={section === 'billing' ? 'active-link' : undefined}
@@ -172,6 +177,8 @@ export function App() {
           aria-current={section === 'notifications' ? 'page' : undefined} onClick={() => {
             setMenu(false); setSection('notifications')
           }}>Notifications</a>}
+        {user.platformRole && <a href="#workspace" className={section === 'platform' ? 'active-link' : undefined}
+          aria-current={section === 'platform' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('platform') }}>Platform overview</a>}
         {user.platformRole && <a href="/admin/">Platform administration</a>}
       </nav>
       <div className="sidebar-footer"><p>{user.username}</p>{theme}
@@ -180,7 +187,7 @@ export function App() {
     </aside>
     <main className="workspace" id="workspace">
       <header className="page-header">
-        <h1>{section === 'students' ? 'Students' : section === 'notifications' ? 'Notifications' : section === 'attendance' && canAttend ? 'Attendance' : section === 'billing' && canBill ? 'Fees and payments' : 'Centre workspace'}</h1>
+        <h1>{section === 'dashboard' ? 'Dashboard' : section === 'reports' ? 'Reports' : section === 'platform' ? 'Platform overview' : section === 'students' ? 'Students' : section === 'notifications' ? 'Notifications' : section === 'attendance' && canAttend ? 'Attendance' : section === 'billing' && canBill ? 'Fees and payments' : 'Centre workspace'}</h1>
         {!!user.centres.length && <label>Active centre
           <select value={id} disabled={busy} onChange={event => {
             setId(event.target.value); setBillingStudent(undefined); setAttendanceStudent(undefined); setError(''); setNotice('')
@@ -191,10 +198,18 @@ export function App() {
       </header>
       {errorBanner}
       {notice && <p className="feedback success" role="status">{notice}</p>}
-      {!id && <section className="panel"><h2>No centres available</h2>
+      {!id && section !== 'platform' && <section className="panel"><h2>No centres available</h2>
         <p>{user.platformRole ? 'Create a centre in platform administration.' : 'Ask your administrator to assign you to a centre.'}</p>
       </section>}
       {id && loading && <p role="status">Loading centre…</p>}
+      {user.platformRole && section === 'platform' && <PlatformOverview />}
+      {workspace && (section === 'dashboard' || section === 'reports') &&
+        <AnalyticsWorkspace key={workspace.id} centre={workspace.id} mode={section} dark={dark} actions={[
+          { label: 'View reports', run: () => setSection('reports') },
+          ...(canAttend ? [{ label: 'Mark attendance', run: () => { setAttendanceStudent(undefined); setSection('attendance') } }] : []),
+          ...(canBill ? [{ label: 'Manage fees', run: () => { setBillingStudent(undefined); setSection('billing') } }] : []),
+          { label: 'Prepare reminders', run: () => setSection('notifications') },
+        ]} />}
       {workspace && section === 'students' && <StudentWorkspace key={workspace.id} centre={workspace}
         onBilling={canBill ? student => { setBillingStudent(student); setSection('billing') } : undefined}
         onAttendance={canAttend ? student => { setAttendanceStudent(student); setSection('attendance') } : undefined} />}

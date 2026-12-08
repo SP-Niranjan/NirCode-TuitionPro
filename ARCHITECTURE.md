@@ -27,3 +27,13 @@ The Notifications workspace prepares drafts from unpaid monthly bills, posted pa
 Message templates use an allowlisted set of single-brace variables. The application stores plain-text snapshots of rendered messages and their authorized guardian recipients. A preparation shows a duplicate warning for the same type, source and recipient and reuses an identical draft while it remains prepared. Before issuing the click-to-chat URL, Django verifies the current guardian and applicable financial or attendance facts. Staff must review the recipient and message and confirm permission to contact the guardian.
 
 The application records a WhatsApp handoff separately from staff-reported sending. Delivery confirmation requires a verified event from an official provider. The future WhatsApp Business and SMS provider interface is unregistered, and this phase contains no automated dispatch or delivery callback.
+
+## Phase 6 analytics
+
+Analytics queries the existing application tables. Dashboard counts use current enrollment status, and today's attendance uses the centre's local date even when a trend filter is selected. Teachers see assigned students, assigned-batch attendance and attendance notifications. Accountants receive finance and fee notification analytics. Superusers have a separate read-only platform overview and can open the existing platform administration to manage centres.
+
+Cash collections include receipts by payment date and subtract reversals on their recorded reversal date. A later reversal does not move the original receipt into another period. Allocation and outstanding reports use the current billing ledger, including eligible advance allocations and excluding reversed allocations. Expected amounts are net billed amounts after charges, discounts and concessions. Financial totals use PostgreSQL and Python decimals and travel as exact strings. Chart coordinates are display-only.
+
+Academic year filters constrain the June-to-May reporting window. Bill queries also use the stored academic year. Attendance reuses the Phase 4 denominator. Notification activity counts preparation, opening, staff-reported sending and delivery on their separate event dates. Opening WhatsApp does not count as delivery.
+
+CSV and XLSX exports use the same scoped report query, filters, sort and totals as the UI, with the totals appended after detail rows. Untrusted text is neutralized for spreadsheets. Chart.js is bundled locally under its MIT license. Charts include accessible names and an expandable data table.

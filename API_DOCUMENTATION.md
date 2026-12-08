@@ -83,3 +83,13 @@ Routes are under /api/centres/{centre_uuid}/notifications/.
 | POST templates/ and PATCH templates/{id}/ | Create or edit an administrator-managed template. |
 
 Teachers are limited to attendance for their current assigned students and batches. Accountants have fee and payment permissions. Administrators also manage templates and announcements. No API operation accepts a manual claim of verified delivery.
+
+## Phase 6 analytics
+
+- GET /api/platform/dashboard/ returns paginated centre-level platform totals to superusers.
+- GET /api/centres/{centre_uuid}/analytics/catalog/ returns available report IDs, authorized batches and standards.
+- POST /api/centres/{centre_uuid}/analytics/dashboard/ returns role-scoped KPI values, chart series and recent activity.
+- POST /api/centres/{centre_uuid}/analytics/reports/{kind}/ returns columns, allowed sort fields, summaries and a page of matching rows.
+- POST /api/centres/{centre_uuid}/analytics/reports/{kind}/export/{csv or xlsx}/ exports the same rows and totals.
+
+Filters are date_from, date_to, month (first day), academic_year, standard, batch, student, q and sort. Sorting uses an allowed column key with an optional minus prefix. The page number is a query parameter. Each report uses its relevant date field, such as date of admission, billing period, event date or local attendance date. Monetary API fields are decimal strings. Reports use a read-only snapshot for rows and totals.

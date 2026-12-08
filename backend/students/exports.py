@@ -1,13 +1,20 @@
 import csv
+from decimal import Decimal
 
 from django.http import HttpResponse
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 HEADERS = ("Student ID", "Name", "Standard", "Board", "Medium", "Batch",
            "Admission date", "Status", "Archived", "Primary guardian", "Primary phone")
 
 
 def spreadsheet_text(value):
+    if isinstance(value, Decimal):
+        return format(value, ".2f")
+    if value is None:
+        return ""
+    value = ILLEGAL_CHARACTERS_RE.sub("", str(value))
     if value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r", "\n")):
         return "'" + value
     return value
@@ -39,7 +46,7 @@ def export_table(headers, rows, extension, filename):
         response = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         workbook = Workbook(write_only=True)
         sheet = workbook.create_sheet(filename)
-        sheet.append(headers)
+        sheet.append(tuple(headers))
         for row in rows:
             sheet.append([spreadsheet_text(value) for value in row])
         workbook.save(response)
