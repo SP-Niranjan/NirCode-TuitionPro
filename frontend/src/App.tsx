@@ -5,6 +5,7 @@ import type { Account, Workspace } from './api'
 import { canEditCentre, roles } from './roles'
 import { StudentWorkspace } from './StudentWorkspace'
 import { BillingWorkspace } from './BillingWorkspace'
+import { AttendanceToday, AttendanceWorkspace } from './AttendanceWorkspace'
 import type { BillingStudent } from './billingApi'
 
 function Brand() {
@@ -26,7 +27,8 @@ export function App() {
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [section, setSection] = useState<'centre' | 'students' | 'billing'>('centre')
+  const [section, setSection] = useState<'centre' | 'students' | 'billing' | 'attendance'>('centre')
+  const [attendanceStudent, setAttendanceStudent] = useState<{ id: string; name: string }>()
   const [billingStudent, setBillingStudent] = useState<BillingStudent>()
   const [dark, setDark] = useState(() => localStorage.getItem('tuitionpro-theme') === 'dark')
 
@@ -38,6 +40,7 @@ export function App() {
   function clearSession() {
     setSection('centre')
     setBillingStudent(undefined)
+    setAttendanceStudent(undefined)
     setUser(null)
     setId('')
     setEditing(false)
@@ -142,6 +145,7 @@ export function App() {
     </main>
   </div>
 
+  const canAttend = workspace && (canEditCentre(workspace.role) || workspace.role === 'teacher')
   const canBill = workspace && (canEditCentre(workspace.role) || workspace.role === 'accountant')
   return <div className="workspace-layout">
     <header className="mobile-bar"><Brand />
@@ -159,6 +163,10 @@ export function App() {
           aria-current={section === 'billing' ? 'page' : undefined} onClick={() => {
             setMenu(false); setBillingStudent(undefined); setSection('billing')
           }}>Fees and payments</a>}
+        {canAttend && <a href="#workspace" className={section === 'attendance' ? 'active-link' : undefined}
+          aria-current={section === 'attendance' ? 'page' : undefined} onClick={() => {
+            setMenu(false); setAttendanceStudent(undefined); setSection('attendance')
+          }}>Attendance</a>}
         {user.platformRole && <a href="/admin/">Platform administration</a>}
       </nav>
       <div className="sidebar-footer"><p>{user.username}</p>{theme}
@@ -167,10 +175,10 @@ export function App() {
     </aside>
     <main className="workspace" id="workspace">
       <header className="page-header">
-        <h1>{section === 'students' ? 'Students' : section === 'billing' && canBill ? 'Fees and payments' : 'Centre workspace'}</h1>
+        <h1>{section === 'students' ? 'Students' : section === 'attendance' && canAttend ? 'Attendance' : section === 'billing' && canBill ? 'Fees and payments' : 'Centre workspace'}</h1>
         {!!user.centres.length && <label>Active centre
           <select value={id} disabled={busy} onChange={event => {
-            setId(event.target.value); setBillingStudent(undefined); setError(''); setNotice('')
+            setId(event.target.value); setBillingStudent(undefined); setAttendanceStudent(undefined); setError(''); setNotice('')
           }}>
             {user.centres.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
@@ -183,10 +191,14 @@ export function App() {
       </section>}
       {id && loading && <p role="status">Loading centre…</p>}
       {workspace && section === 'students' && <StudentWorkspace key={workspace.id} centre={workspace}
-        onBilling={canBill ? student => { setBillingStudent(student); setSection('billing') } : undefined} />}
+        onBilling={canBill ? student => { setBillingStudent(student); setSection('billing') } : undefined}
+        onAttendance={canAttend ? student => { setAttendanceStudent(student); setSection('attendance') } : undefined} />}
+      {workspace && canAttend && section === 'attendance' &&
+        <AttendanceWorkspace key={workspace.id + ':' + (attendanceStudent?.id ?? '')} centre={workspace.id} student={attendanceStudent} />}
+      {workspace && canAttend && section === 'centre' && <AttendanceToday key={workspace.id} centre={workspace.id} />}
       {workspace && canBill && section === 'billing' &&
         <BillingWorkspace key={workspace.id + ':' + (billingStudent?.id ?? '')} centre={workspace} initialStudent={billingStudent} />}
-      {workspace && (section === 'centre' || section === 'billing' && !canBill) && <section className="panel">
+      {workspace && (section === 'centre' || section === 'billing' && !canBill || section === 'attendance' && !canAttend) && <section className="panel">
         <div className="panel-header"><h2>Centre details</h2>
           {!editing && canEditCentre(workspace.role) &&
             <button type="button" className="quiet bordered" onClick={() => setEditing(true)}>Edit name</button>}

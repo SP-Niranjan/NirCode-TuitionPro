@@ -11,3 +11,11 @@ Phase 2 adds student profiles, guardian contacts and academic catalogs. Django r
 Fees are database records. The four initial rules implement the three default prices. Administrators can update rules in Fees and payments. The most specific eligible monthly rule wins, ordered by student, batch, board, medium, academic year, standard coverage and effective start. The latest-created rule breaks a complete tie. One-time rules are scheduled for their start month and selected once per name per bill. A run records students without an applicable rule for follow-up.
 
 Bill values and line descriptions are captured at generation. A revision changes future generation and leaves existing bill amounts intact. Discounts and concessions apply to the unpaid portion of a bill. Payment allocations clear the preferred bill first if supplied, then the oldest outstanding bills. Excess credit carries forward. Reversal preserves the original payment and allocations and removes them from balance calculations. Every mutation locks the relevant student or centre where needed.
+
+## Phase 4 attendance
+
+Attendance uses batch sessions scheduled by local date and start time, with tuition timings and batch name snapshotted on creation. Existing records preserve the standard captured when marked. New marks are accepted on the batch's configured tuition days. The server locks the batch and affected roster rows for bulk writes, and PostgreSQL uniquely constrains session identity and student/session pairs. Identical mark retries are safe. Updates go through a versioned correction with a reason and before/after audit data.
+
+Attendance percentage is (Present + Late) / (Present + Late + Absent) × 100, rounded to two decimal places. Leave and unmarked or non-instructional dates are excluded. A zero denominator displays an em dash. Counts are student-session marks, so two sessions on one day may contribute two marks for the same student. Teachers see attendance only for their assigned batches and students currently in those batches. Administrators retain access to historical marks after students move or archive.
+
+Phase 5 can use the internal attendance notification context, which exposes attendance identifiers, date, status and version. Attendance does not dispatch messages.

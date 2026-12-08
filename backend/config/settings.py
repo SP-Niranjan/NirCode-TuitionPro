@@ -28,7 +28,7 @@ DATABASES = {"default": postgres_settings(ENVIRONMENT)}
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
-    "corsheaders", "rest_framework", "rest_framework_simplejwt.token_blacklist", "workspace", "students", "billing",
+    "corsheaders", "rest_framework", "rest_framework_simplejwt.token_blacklist", "workspace", "students", "billing", "attendance",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

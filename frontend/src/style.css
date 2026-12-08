@@ -115,3 +115,11 @@ dd { margin-top: .25rem; font-weight: 650; overflow-wrap: anywhere; }
 .billing-ledger details li { display: block; padding: .25rem 0; }
 .billing-actions { display: grid; gap: .45rem; justify-items: end; text-align: right; }
 .billing-actions strong { white-space: nowrap; }
+
+.attendance-totals { margin-block: .75rem; }
+.attendance-list li > .filter-actions { justify-content: flex-end; }
+.attendance-list .filter-actions input, .attendance-list .filter-actions select { width: auto; max-width: 100%; }
+@media (max-width: 600px) {
+  .attendance-list li { flex-wrap: wrap; }
+  .attendance-list li > .filter-actions { justify-content: flex-start; }
+}

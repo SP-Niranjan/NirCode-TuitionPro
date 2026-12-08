@@ -86,3 +86,21 @@ Implemented tenant-scoped fee rules, audit revisions, billing runs, immutable ch
 ### Changed files and next phase
 
 Added backend/billing, migrations, billing tests and frontend billing views. Updated the existing student profile navigation, export helper and reference documentation. The next phase is attendance. Phase 4 has not started.
+
+## Phase 4 — Attendance management
+
+Added batch sessions and tuition timings, individual and bulk marks, mark-all-present for unmarked students, four statuses, optional remarks, versioned corrections with audit history, student attendance history, a centre workspace summary, and filtered CSV and Excel reports. Administrators have centre-level authority. Teachers are limited to assigned batches and authorized students. Accountants have no attendance access.
+
+Attendance percentage counts present and late in the numerator and present, late and absent in the denominator. Leave, unmarked sessions and non-instructional dates are excluded. A zero denominator has no percentage. The internal attendance notification context prepares Phase 5 integration. No messages were sent.
+
+### Verification
+
+- PostgreSQL 17.12 isolated locally with synthetic records. Phase 4 migrated from a Phase 3 billing schema and preserved the seeded fee rules. Migration drift check passed.
+- Pytest: 25 passed, including concurrent marks, uniqueness, bulk and individual marks, role and tenant boundaries, corrections, percentage and exports, plus previous-phase regressions.
+- Vitest: 10 passed. TypeScript and Vite production build passed.
+- Playwright with Chrome: 6 passed, including mark, correct and monthly export on the attendance interface and regression coverage for authentication, student profiles and payment reversal.
+- Restored .env.example to placeholders, checked Git exclusion of .env, and preserved the prior modified template in a Git-ignored local copy. The private .env was left unchanged. Its saved database URI still needs any literal at-sign in the password percent-encoded as %40. No automated tests or migrations reached Supabase V2.
+
+### Changed files and next phase
+
+Added backend/attendance, its PostgreSQL migration and tests, attendance workspace and API, browser coverage, and attendance navigation in the centre workspace and student profiles. Updated the API and schema documentation. Phase 5 parent notifications have not started.

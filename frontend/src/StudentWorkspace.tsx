@@ -69,7 +69,7 @@ function StudentPhoto({ profile, api, manager, busy, run }: {
   </section>
 }
 
-export function StudentWorkspace({ centre, onBilling }: { centre: Workspace; onBilling?: (student: BillingStudent) => void }) {
+export function StudentWorkspace({ centre, onBilling, onAttendance }: { centre: Workspace; onBilling?: (student: BillingStudent) => void; onAttendance?: (student: { id: string; name: string }) => void }) {
   const api = useMemo(() => studentApi(centre.id), [centre.id])
   const manager = canEditCentre(centre.role)
   const [screen, setScreen] = useState<Screen>('list')
@@ -174,6 +174,8 @@ export function StudentWorkspace({ centre, onBilling }: { centre: Workspace; onB
     </section>}
     {screen === 'profile' && profile && <section className="panel">
       <div className="panel-header"><h2>{profile.full_name}</h2>
+        {onAttendance && <button type="button" className="quiet bordered" disabled={busy}
+          onClick={() => onAttendance({ id: profile.id, name: profile.full_name })}>Attendance history</button>}
         {onBilling && <button type="button" className="quiet bordered" disabled={busy}
           onClick={() => onBilling(profile)}>Fee and payment history</button>}
         {manager && !profile.archived_at && <div className="flex flex-wrap gap-2">

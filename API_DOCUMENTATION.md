@@ -49,3 +49,19 @@ Routes are relative to /api/centres/{centre_uuid}/billing/. Amounts are decimal 
 | POST pending/ or pending/export/{csv or xlsx}/ | Find unpaid bills and export the filtered result. |
 
 Pending filters are period, standard, batch, q, due_after, due_before and overdue. Earlier outstanding balances are displayed for context and excluded from the filtered bill total to avoid double counting.
+
+## Phase 4 attendance
+
+Routes are under /api/centres/{centre_uuid}/attendance/. Administrators and assigned teachers can mark, view, correct and export their authorized records. Accountants have no attendance access.
+
+| Method and route | Purpose |
+| --- | --- |
+| GET setup/ and today/ | Load scoped batches, standards, the local date, and today's recorded counts. |
+| GET sessions/?batch={id}&date={date} | Load tuition sessions, roster and marks. Accepts an optional standard. |
+| POST sessions/ | Mark one student or a list using marks, or send all_present to mark unmarked eligible students. Supply batch, date and optionally a session ID or custom start and end times. |
+| POST records/{id}/correct/ | Correct a status or remarks with a reason and the current version. Responds with 409 for stale edits. |
+| GET records/{id}/corrections/ | View correction history. |
+| POST reports/ and students/{uuid}/ | Run paged general reports or student history. Supports date_from, date_to, batch, standard, status, q and group. |
+| POST reports/export/{csv or xlsx}/ | Export the filtered attendance rows or grouped summary. Student history also supports /export/{csv or xlsx}/. |
+
+Report grouping supports day, month, batch, standard and student. Attendance percentages count late as attended and exclude leave and unmarked dates.
