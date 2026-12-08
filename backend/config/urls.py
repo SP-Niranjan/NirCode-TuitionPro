@@ -4,6 +4,7 @@ from workspace.admin import platform_admin
 from workspace.views import AccountView, CentreView, CsrfView, LoginView, LogoutView, RefreshView
 
 urlpatterns = [
+    path("api/centres/<uuid:centre_id>/notifications/", include("notifications.urls")),
     path("api/centres/<uuid:centre_id>/attendance/", include("attendance.urls")),
     path("api/centres/<uuid:centre_id>/billing/", include("billing.urls")),
     path("api/centres/<uuid:centre_id>/", include("students.urls")),

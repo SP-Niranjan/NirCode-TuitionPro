@@ -65,3 +65,21 @@ Routes are under /api/centres/{centre_uuid}/attendance/. Administrators and assi
 | POST reports/export/{csv or xlsx}/ | Export the filtered attendance rows or grouped summary. Student history also supports /export/{csv or xlsx}/. |
 
 Report grouping supports day, month, batch, standard and student. Attendance percentages count late as attended and exclude leave and unmarked dates.
+
+## Phase 5 notifications
+
+Routes are under /api/centres/{centre_uuid}/notifications/.
+
+| Method and route | Purpose |
+| --- | --- |
+| GET setup/ | Return authorized kinds, templates, school filters and status counts. |
+| POST candidates/ | Filter eligible sources by kind, billing period, date range, batch, standard or student search. |
+| GET guardians/{student_uuid}/{kind}/ | List eligible student guardians and validate their mobile numbers. |
+| POST prepare/ | Prepare up to 50 selected sources with a specified template. Each item may select a guardian ID. Returns drafts, duplicate flags and skipped items. |
+| POST history/ | Page history by student, dates, kind, status or search. |
+| GET history/{id}/ | Retrieve one authorized message preview and recipient. |
+| POST history/{id}/open/ | Accept reviewed=true and return the manual WhatsApp URL if the recipient and source are still eligible. |
+| POST history/{id}/sent/ | Accept reviewed=true to record staff-reported sending after opening. |
+| POST templates/ and PATCH templates/{id}/ | Create or edit an administrator-managed template. |
+
+Teachers are limited to attendance for their current assigned students and batches. Accountants have fee and payment permissions. Administrators also manage templates and announcements. No API operation accepts a manual claim of verified delivery.

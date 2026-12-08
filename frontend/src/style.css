@@ -123,3 +123,12 @@ dd { margin-top: .25rem; font-weight: 650; overflow-wrap: anywhere; }
   .attendance-list li { flex-wrap: wrap; }
   .attendance-list li > .filter-actions { justify-content: flex-start; }
 }
+
+.notification-message { white-space: pre-wrap; overflow-wrap: anywhere; padding: .85rem; background: var(--page); border-radius: .55rem; margin-block: .8rem; }
+.notification-list li > .filter-actions { justify-content: flex-end; }
+.notification-list select { width: auto; max-width: 100%; }
+.students-workspace[hidden] { display: none; }
+@media (max-width: 600px) {
+  .notification-list li { flex-wrap: wrap; }
+  .notification-list li > .filter-actions { justify-content: flex-start; }
+}

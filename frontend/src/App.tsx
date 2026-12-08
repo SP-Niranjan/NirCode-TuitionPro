@@ -6,6 +6,7 @@ import { canEditCentre, roles } from './roles'
 import { StudentWorkspace } from './StudentWorkspace'
 import { BillingWorkspace } from './BillingWorkspace'
 import { AttendanceToday, AttendanceWorkspace } from './AttendanceWorkspace'
+import { NotificationWorkspace } from './NotificationWorkspace'
 import type { BillingStudent } from './billingApi'
 
 function Brand() {
@@ -27,7 +28,7 @@ export function App() {
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [section, setSection] = useState<'centre' | 'students' | 'billing' | 'attendance'>('centre')
+  const [section, setSection] = useState<'centre' | 'students' | 'billing' | 'attendance' | 'notifications'>('centre')
   const [attendanceStudent, setAttendanceStudent] = useState<{ id: string; name: string }>()
   const [billingStudent, setBillingStudent] = useState<BillingStudent>()
   const [dark, setDark] = useState(() => localStorage.getItem('tuitionpro-theme') === 'dark')
@@ -167,6 +168,10 @@ export function App() {
           aria-current={section === 'attendance' ? 'page' : undefined} onClick={() => {
             setMenu(false); setAttendanceStudent(undefined); setSection('attendance')
           }}>Attendance</a>}
+        {(canBill || canAttend) && <a href="#workspace" className={section === 'notifications' ? 'active-link' : undefined}
+          aria-current={section === 'notifications' ? 'page' : undefined} onClick={() => {
+            setMenu(false); setSection('notifications')
+          }}>Notifications</a>}
         {user.platformRole && <a href="/admin/">Platform administration</a>}
       </nav>
       <div className="sidebar-footer"><p>{user.username}</p>{theme}
@@ -175,7 +180,7 @@ export function App() {
     </aside>
     <main className="workspace" id="workspace">
       <header className="page-header">
-        <h1>{section === 'students' ? 'Students' : section === 'attendance' && canAttend ? 'Attendance' : section === 'billing' && canBill ? 'Fees and payments' : 'Centre workspace'}</h1>
+        <h1>{section === 'students' ? 'Students' : section === 'notifications' ? 'Notifications' : section === 'attendance' && canAttend ? 'Attendance' : section === 'billing' && canBill ? 'Fees and payments' : 'Centre workspace'}</h1>
         {!!user.centres.length && <label>Active centre
           <select value={id} disabled={busy} onChange={event => {
             setId(event.target.value); setBillingStudent(undefined); setAttendanceStudent(undefined); setError(''); setNotice('')
@@ -193,6 +198,8 @@ export function App() {
       {workspace && section === 'students' && <StudentWorkspace key={workspace.id} centre={workspace}
         onBilling={canBill ? student => { setBillingStudent(student); setSection('billing') } : undefined}
         onAttendance={canAttend ? student => { setAttendanceStudent(student); setSection('attendance') } : undefined} />}
+      {workspace && (canBill || canAttend) && section === 'notifications' &&
+        <NotificationWorkspace key={workspace.id} centre={workspace.id} manager={canEditCentre(workspace.role)} />}
       {workspace && canAttend && section === 'attendance' &&
         <AttendanceWorkspace key={workspace.id + ':' + (attendanceStudent?.id ?? '')} centre={workspace.id} student={attendanceStudent} />}
       {workspace && canAttend && section === 'centre' && <AttendanceToday key={workspace.id} centre={workspace.id} />}

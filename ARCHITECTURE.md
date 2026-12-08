@@ -19,3 +19,11 @@ Attendance uses batch sessions scheduled by local date and start time, with tuit
 Attendance percentage is (Present + Late) / (Present + Late + Absent) × 100, rounded to two decimal places. Leave and unmarked or non-instructional dates are excluded. A zero denominator displays an em dash. Counts are student-session marks, so two sessions on one day may contribute two marks for the same student. Teachers see attendance only for their assigned batches and students currently in those batches. Administrators retain access to historical marks after students move or archive.
 
 Phase 5 can use the internal attendance notification context, which exposes attendance identifiers, date, status and version. Attendance does not dispatch messages.
+
+## Phase 5 parent notifications
+
+The Notifications workspace prepares drafts from unpaid monthly bills, posted payments or recorded attendance. Monthly and previous month default to their respective calendar months. Upcoming covers due dates from today through seven days ahead. Attendance summaries default to month-to-date. Bulk preparation stages drafts for separate review and manual handling. Search and filters travel in POST bodies.
+
+Message templates use an allowlisted set of single-brace variables. The application stores plain-text snapshots of rendered messages and their authorized guardian recipients. A preparation shows a duplicate warning for the same type, source and recipient and reuses an identical draft while it remains prepared. Before issuing the click-to-chat URL, Django verifies the current guardian and applicable financial or attendance facts. Staff must review the recipient and message and confirm permission to contact the guardian.
+
+The application records a WhatsApp handoff separately from staff-reported sending. Delivery confirmation requires a verified event from an official provider. The future WhatsApp Business and SMS provider interface is unregistered, and this phase contains no automated dispatch or delivery callback.

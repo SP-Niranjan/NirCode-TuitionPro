@@ -104,3 +104,19 @@ Attendance percentage counts present and late in the numerator and present, late
 ### Changed files and next phase
 
 Added backend/attendance, its PostgreSQL migration and tests, attendance workspace and API, browser coverage, and attendance navigation in the centre workspace and student profiles. Updated the API and schema documentation. Phase 5 parent notifications have not started.
+
+## Phase 5 — Parent notifications and reminders
+
+Implemented role-scoped fee, payment, attendance and announcement drafts, individual and bulk preparation, English and Tamil templates, guardian mobile validation, duplicate warnings, preview, copy, manual WhatsApp links and searchable notification history. The server uses current ledger and attendance data, checks that the reviewed recipient and source are still valid, and keeps preparation, opening, staff-reported sending and confirmed delivery separate. Optional official provider contracts are unregistered. No real messages were sent.
+
+### Verification
+
+- PostgreSQL 17.12 isolated locally. Both Phase 5 migrations applied from the Phase 4 schema and backfilled six templates for a pre-existing centre. Migration drift check passed.
+- Pytest: 38 passed. Coverage includes actual balances and payments, Tamil and English rendering, attendance, phone formatting, URL encoding, tenant and role boundaries, duplicate drafts, changed sources and accurate status transitions.
+- Vitest: 11 passed. TypeScript and the Vite production build passed.
+- Playwright with Chrome: 7 passed. WhatsApp navigation was mocked. The suite verified preview, deliberate opening, manual status and history, responsive widths and regressions for Phases 1–4.
+- The environment template contains placeholders and the private .env is ignored and absent from Git history. Tests used synthetic data. No tests, migrations or writes reached Supabase V2.
+
+### Changed files and next phase
+
+Added backend/notifications, its migrations and tests, the Notification workspace and browser tests, and updated the schema, architecture and API documentation. Phase 6 has not started.

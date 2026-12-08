@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
-from students.models import AcademicOption, Batch, Student
+from students.models import AcademicOption, Batch, Guardian, Student
 from workspace.models import Centre, Membership
 
 if settings.ENVIRONMENT != "test":
@@ -27,10 +27,14 @@ with transaction.atomic():
     batch, _ = Batch.objects.get_or_create(centre=west, name="Synthetic Billing Batch", defaults={
         "days": "1", "start_time": "16:00", "end_time": "17:00",
     })
-    Student.objects.update_or_create(centre=west, admission_fingerprint="synthetic-billing-learner", defaults={
+    learner, _ = Student.objects.update_or_create(centre=west, admission_fingerprint="synthetic-billing-learner", defaults={
         "full_name": "Synthetic Billing Learner", "date_of_birth": "2016-02-02", "gender": "Not specified",
         "school_name": "Synthetic School", "standard": "4", "admission_date": "2023-01-01",
         "board": AcademicOption.objects.get(centre=west, kind="board", name="CBSE"),
         "medium": AcademicOption.objects.get(centre=west, kind="medium", name="Tamil"),
         "batch": batch, "address": "Synthetic address",
+    })
+
+    Guardian.objects.update_or_create(student=learner, position=0, defaults={
+        "name": "Synthetic Billing Guardian", "relationship": "Parent", "phone": "+12025550123",
     })
