@@ -53,3 +53,7 @@ See the Supabase setup guide for configuring the private photo bucket. Local pho
 Administrators and accountants can open Fees and payments to generate monthly bills, look up a student ledger, record payments and export pending fees. Administrators also manage fee structures, adjust unpaid bills, and reverse payments with a reason.
 
 Apply the billing migrations to your local development database before opening this module. Run automated tests only against the dedicated local PostgreSQL test database. Before a future Supabase rollout, keep the new Django tables outside Data API client access, as with the existing V2 tables.
+
+## Accounts and centre settings
+
+Centre administrators can manage contact details, the private logo, default academic year and enabled payment methods in Settings. They can create teacher and accountant accounts and revoke centre access. Staff can change their password from the sidebar. After a password change, sign in with the new password.

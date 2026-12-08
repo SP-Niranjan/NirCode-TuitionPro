@@ -1,7 +1,8 @@
+from collections import defaultdict
 from uuid import UUID
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers
@@ -12,7 +13,7 @@ from rest_framework.response import Response
 from attendance.models import Record
 from attendance.services import counts, percentage
 from billing.models import MonthlyBill, Payment, ZERO
-from billing.services import bill_balances
+from billing.services import bill_balances, sum_by
 from students.models import Batch, Guardian, STANDARDS
 from students.serializers import duplicate_constraint
 from students.views import CentreStudentsView
@@ -21,7 +22,7 @@ from workspace.models import AuditEvent, Membership
 from .models import Kind, Notice, Template
 from .services import (
     ATTENDANCE, CATEGORIES, FEE, VARIABLES, allowed_students, candidates, context_for,
-    phone_number, render, student_for, validate_template, whatsapp_url,
+    phone_number, render, student_for, validate_template, whatsapp_url, window,
 )
 
 
@@ -237,38 +238,69 @@ class Prepare(ScopedNotices):
         # The same student lock is used by admissions and billing writes.
         locked = set(self.scoped_students().filter(pk__in=student_ids).order_by("pk")
                      .select_for_update(of=("self",), no_key=True).values_list("pk", flat=True))
+        if kind in FEE:
+            earlier = bill_balances(MonthlyBill.objects.filter(student=OuterRef("student_id"), period__lt=OuterRef("period")))
+            rows = rows.annotate(previous_for_reminder=sum_by(earlier, "student", "outstanding"))
         found = {row.pk: row for row in rows.filter(pk__in=ids)}
-        prepared, skipped = [], []
+        guardians = defaultdict(list)
+        for guardian in Guardian.objects.filter(student_id__in=locked):
+            guardians[guardian.student_id].append(guardian)
+        attendance_totals = {}
+        if kind == Kind.SUMMARY:
+            start, end = window(kind, data)
+            metrics = Record.objects.filter(student_id__in=locked, session__batch_id=F("student__batch_id"),
+                                            session__date__range=(start, end))
+            attendance_totals = {
+                item["student_id"]: percentage({key: item[key] for key in counts()})
+                for item in metrics.order_by().values("student_id").annotate(**counts())
+            }
+        choices, skipped = [], []
         for pk, item in zip(ids, data["items"]):
             row = found.get(pk)
             if row is None or student_for(kind, row).pk not in locked:
                 skipped.append({"source": str(pk), "reason": "Source is no longer eligible."})
                 continue
             student = student_for(kind, row)
-            guardians = student.guardians.all()
-            if item.get("guardian"):
-                guardians = guardians.filter(pk=item["guardian"])
-            guardian = guardians.first()
+            options = guardians[student.pk]
+            if requested := item.get("guardian"):
+                options = [guardian for guardian in options if guardian.pk == requested]
+            guardian = next(iter(options), None)
             try:
                 phone = phone_number(guardian.phone if guardian else "")
-                context, source, batch, facts = context_for(kind, row, guardian, self.centre, data, template.language)
+                context, source, batch, facts = context_for(
+                    kind, row, guardian, self.centre, data, template.language, attendance_totals.get(student.pk),
+                )
                 body = render(template, context)
             except ValidationError as error:
                 skipped.append({"source": str(pk), "reason": " ".join(str(value) for value in error.detail)
                                 if isinstance(error.detail, list) else "The template cannot be rendered."})
                 continue
-            previous = Notice.objects.filter(centre=self.centre, student=student, kind=kind, source=source, phone=phone)
-            duplicate = previous.exists()
-            notice = previous.filter(status=Notice.Status.PREPARED, message=body,
-                                     guardian_id_snapshot=guardian.pk, template=template, facts=facts).first()
-            if notice is None:
-                notice = Notice.objects.create(
-                    centre=self.centre, student=student, template=template, attendance_batch_id=batch, kind=kind,
-                    source=source, facts=facts, guardian_id_snapshot=guardian.pk, guardian_name=guardian.name, phone=phone,
-                    message=body, prepared_by=request.user,
-                )
-                self.audit_notice("prepare")
-            prepared.append({**preview(notice), "duplicate": duplicate})
+            choices.append(Notice(centre=self.centre, student=student, template=template, attendance_batch_id=batch,
+                                  kind=kind, source=source, facts=facts, guardian_id_snapshot=guardian.pk,
+                                  guardian_name=guardian.name, phone=phone, message=body, prepared_by=request.user))
+
+        matching = defaultdict(list)
+        if choices:
+            pairs = Q()
+            for choice in choices:
+                pairs |= Q(student_id=choice.student_id, source=choice.source, phone=choice.phone)
+            for notice in self.notices().filter(pairs, kind=kind):
+                matching[notice.student_id, notice.source, notice.phone].append(notice)
+        prepared, created = [], []
+        for choice in choices:
+            history = matching[choice.student_id, choice.source, choice.phone]
+            reused = next((notice for notice in history if notice.status == Notice.Status.PREPARED
+                           and notice.message == choice.message and notice.template_id == template.pk
+                           and notice.guardian_id_snapshot == choice.guardian_id_snapshot
+                           and notice.facts == choice.facts), None)
+            prepared.append((reused or choice, bool(history)))
+            if reused is None:
+                created.append(choice)
+        if created:
+            Notice.objects.bulk_create(created)
+            AuditEvent.objects.bulk_create([AuditEvent(centre=self.centre, actor=request.user, action="notification.prepare")
+                                           for _ in created])
+        prepared = [{**preview(row), "duplicate": duplicate} for row, duplicate in prepared]
         return Response({"prepared": prepared, "skipped": skipped})
 
 

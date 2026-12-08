@@ -44,7 +44,7 @@ class BillingSetupView(BillingView):
         batches = Batch.objects.filter(centre=self.centre).select_related("teacher__user").order_by("name")
         return Response({"options": AcademicOptionSerializer(options, many=True).data,
                          "batches": BatchSerializer(batches, many=True).data,
-                         "standards": [value for value, _ in STANDARDS]})
+                         "standards": [value for value, _ in STANDARDS], "payment_methods": self.centre.payment_methods})
 
 
 class FeeRulesView(BillingView):
@@ -136,12 +136,22 @@ class StudentLedgerView(BillingView):
             parsed.is_valid(raise_exception=True)
             period = parsed.validated_data["period"]
             payments = payments.filter(paid_on__year=period.year, paid_on__month=period.month)
+        invoice_pager = PageNumberPagination()
+        invoice_pager.page_size = 20
+        invoice_pager.page_query_param = "bills_page"
+        payment_pager = PageNumberPagination()
+        payment_pager.page_size = 20
+        payment_pager.page_query_param = "payments_page"
+        bills = invoice_pager.paginate_queryset(bills, request)
+        payments = payment_pager.paginate_queryset(payments, request)
         return Response({
             "student": {"id": student.pk, "name": student.full_name, "code": student.code},
             "outstanding": str(current_outstanding(student)),
             "credit": str(payment_credit(student.payments.all()).aggregate(total=Sum("unapplied"))["total"] or ZERO),
             "bills": BillSerializer(bills, many=True).data,
             "payments": PaymentSerializer(payments, many=True).data,
+            "bills_paging": {"previous": invoice_pager.page.has_previous(), "next": invoice_pager.page.has_next()},
+            "payments_paging": {"previous": payment_pager.page.has_previous(), "next": payment_pager.page.has_next()},
         })
 
 

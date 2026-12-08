@@ -7,8 +7,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from attendance.models import Record
-from attendance.services import counts, percentage
-from billing.models import MonthlyBill, Payment, ZERO
+from billing.models import MonthlyBill, Payment
 from billing.services import bill_balances
 from students.models import Student
 from workspace.models import Membership
@@ -124,7 +123,7 @@ def student_for(kind, row):
     return row if kind in (Kind.SUMMARY, Kind.ANNOUNCEMENT) else row.student
 
 
-def context_for(kind, row, guardian, centre, values, language):
+def context_for(kind, row, guardian, centre, values, language, attendance_totals=None):
     student = student_for(kind, row)
     message = {"student_name": student.full_name, "guardian_name": guardian.name,
                "tuition_centre_name": centre.name, "standard": student.standard}
@@ -132,8 +131,7 @@ def context_for(kind, row, guardian, centre, values, language):
     source = str(row.pk)
     info = {}
     if kind in FEE:
-        unpaid = bill_balances(student.bills.filter(period__lt=row.period)).values_list("outstanding", flat=True)
-        previous = sum(unpaid, ZERO)
+        previous = row.previous_for_reminder
         message.update(pending_amount=f"₹{row.outstanding:.2f}", billing_month=row.period.isoformat()[:7],
                        due_date=row.due_on.isoformat(), previous_outstanding=f"₹{previous:.2f}")
         info.update(balance=str(row.outstanding), due_date=row.due_on.isoformat(), earlier=str(previous))
@@ -148,8 +146,7 @@ def context_for(kind, row, guardian, centre, values, language):
     elif kind == Kind.SUMMARY:
         attendance_batch = student.batch_id
         start, end = window(kind, values)
-        totals = percentage(Record.objects.filter(student=student, session__batch_id=attendance_batch,
-                                                  session__date__range=(start, end)).aggregate(**counts()))
+        totals = attendance_totals
         labels = TAMIL if language == "ta" else dict(Record.Status.choices)
         summary = ", ".join(f"{labels[status]} {totals[status]}" for status in Record.Status.values)
         if totals["percentage"] is not None:

@@ -93,3 +93,11 @@ Teachers are limited to attendance for their current assigned students and batch
 - POST /api/centres/{centre_uuid}/analytics/reports/{kind}/export/{csv or xlsx}/ exports the same rows and totals.
 
 Filters are date_from, date_to, month (first day), academic_year, standard, batch, student, q and sort. Sorting uses an allowed column key with an optional minus prefix. The page number is a query parameter. Each report uses its relevant date field, such as date of admission, billing period, event date or local attendance date. Monetary API fields are decimal strings. Reports use a read-only snapshot for rows and totals.
+
+## Phase 7 account and centre operations
+
+- POST /api/auth/password/ accepts current_password and new_password under bearer authentication. On success it revokes the account's sessions and requires sign-in again. Logout immediately revokes the current session.
+- GET and PATCH /api/centres/{centre_uuid}/settings/ expose centre contact and billing defaults to centre administrators and platform admins.
+- GET and POST /api/centres/{centre_uuid}/staff/ allow administrators to list and create centre teachers or accountants. DELETE staff/{id}/ revokes that centre membership without removing the user account.
+- GET /api/centres/{centre_uuid}/logo/ serves private logo bytes to authorized centre users. Administrators can POST a multipart photo or DELETE the logo.
+- Student billing ledgers retain their whole-ledger totals and now page bills and payments independently using bills_page and payments_page. The arrays contain at most 20 entries each and include paging metadata.

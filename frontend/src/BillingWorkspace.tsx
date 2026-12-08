@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Workspace } from './api'
 import { canEditCentre } from './roles'
@@ -182,7 +182,7 @@ export function BillingWorkspace({ centre, initialStudent }: { centre: Workspace
     {tab === 'pending' && (setup ? <PendingFees api={api} setup={setup} perform={perform} busy={busy} select={select} /> : !error && <p role="status">Loading billing filters…</p>)}
     {tab === 'ledger' && <>
       <section className="panel"><h2>Find a student ledger</h2><StudentPicker api={api} onSelect={select} /></section>
-      {student && <BillingLedger key={student.id} api={api} student={student} manager={manager} busy={busy} perform={perform} />}
+      {student && <BillingLedger key={student.id} api={api} student={student} methods={setup?.payment_methods} manager={manager} busy={busy} perform={perform} />}
     </>}
     {tab === 'runs' && <BillingRuns api={api} perform={perform} busy={busy} />}
     {tab === 'rules' && manager && setup && rules && <BillingRules api={api} setup={setup} rules={rules}

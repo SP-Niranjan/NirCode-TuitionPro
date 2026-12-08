@@ -1,9 +1,10 @@
 export type Role = 'super_admin' | 'administrator' | 'teacher' | 'accountant'
 export type Centre = { id: string; name: string; slug: string }
-export type Workspace = Centre & { role: Role }
+export type Workspace = Centre & { role: Role; has_logo: boolean }
 export type Account = { username: string; platformRole: 'super_admin' | null; centres: Centre[] }
 
 let access = ''
+let generation = 0
 let csrf = ''
 let refresh: Promise<boolean> | undefined
 
@@ -42,18 +43,33 @@ async function session<T>(route: string, data: object = {}): Promise<T> {
 }
 
 export function restore(): Promise<boolean> {
-  refresh ??= session<{ access: string }>('refresh')
-    .then(token => { access = token.access; return true })
+  if (refresh) return refresh
+  const started = generation
+  const pending = session<{ access: string }>('refresh')
+    .then(token => {
+      if (started !== generation) return false
+      access = token.access
+      return true
+    })
     .catch(error => {
+      if (started !== generation) return false
       access = ''
       if (error instanceof ApiError && error.status === 401) return false
       throw error
     })
-    .finally(() => { refresh = undefined })
-  return refresh
+    .finally(() => { if (refresh === pending) refresh = undefined })
+  refresh = pending
+  return pending
+}
+
+async function beginSessionChange() {
+  generation += 1
+  await refresh?.catch(() => undefined)
+  refresh = undefined
 }
 
 export async function authorizedResponse(path: string, init: RequestInit = {}): Promise<Response> {
+  const started = generation
   const send = () => fetch('/api/' + path, {
     ...init, headers: {
       ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
@@ -61,9 +77,9 @@ export async function authorizedResponse(path: string, init: RequestInit = {}): 
     },
   })
   let response = await send()
-  if (response.status === 401) {
-    if (await restore()) response = await send()
-    else window.dispatchEvent(new Event('session-expired'))
+  if (response.status === 401 && generation === started) {
+    if (await restore() && generation === started) response = await send()
+    else if (generation === started) window.dispatchEvent(new Event('session-expired'))
   }
   if (!response.ok) await read(response)
   return response
@@ -80,11 +96,21 @@ export const rename = (id: string, name: string) => request<Workspace>('centres/
 })
 
 export async function login(username: string, password: string) {
+  await beginSessionChange()
   access = (await session<{ access: string }>('login', { username, password })).access
   return account()
 }
 
 export async function logout() {
+  await beginSessionChange()
   await session('logout')
+  access = ''
+}
+
+export async function changePassword(current: string, next: string) {
+  await beginSessionChange()
+  await request<void>('auth/password/', {
+    method: 'POST', body: JSON.stringify({ current_password: current, new_password: next }),
+  })
   access = ''
 }

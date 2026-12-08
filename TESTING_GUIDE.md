@@ -22,3 +22,11 @@ For Playwright, set a unique synthetic test password in TUITIONPRO_E2E_PASSWORD 
 ```
 
 Run Vite locally in another terminal. From frontend in the test terminal, install Playwright Chromium once with npx.cmd playwright install chromium, then run npm.cmd run test:e2e. Set PLAYWRIGHT_CHANNEL=chrome to use an installed Chrome instead. Reseed before repeating the browser suite.
+
+## Phase 7 security and recovery checks
+
+Use only the dedicated loopback PostgreSQL test database and synthetic accounts. Phase 7 coverage includes the tenant API matrix, concurrent refresh, logout revocation, password changes, restricted origins, private logo access and the notification query budget. The browser suite covers navigation and the password dialog at representative widths of 360, 390, 768, 1024 and 1440 pixels. The test user in the browser checks is disposable.
+
+Run Django check against test settings and check --deploy against isolated production-shaped settings. Supply only a synthetic PostgreSQL URI and test certificate path for the configuration check. Use npm audit, pip check and pip-audit on resolved dependencies. Review Django deployment warnings without exposing the real environment or connecting to Supabase.
+
+The recovery drill seeds backend/tests/seed_recovery.py with test settings, dumps the loopback database, restores to a new loopback database, and runs backend/tests/verify_recovery.sql. Use the recovery guide for the procedure.

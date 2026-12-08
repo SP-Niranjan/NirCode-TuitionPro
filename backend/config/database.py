@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 from psycopg.conninfo import conninfo_to_dict
@@ -13,6 +15,8 @@ def postgres_settings(environment):
     if not url or not url.startswith(("postgresql://", "postgres://")):
         raise ImproperlyConfigured(f"Set {key} to a PostgreSQL connection URI.")
     try:
+        if urlsplit(url).netloc.count("@") > 1:
+            raise ValueError
         parts = conninfo_to_dict(url)
     except Exception:
         raise ImproperlyConfigured(f"{key} is invalid.") from None
@@ -23,11 +27,15 @@ def postgres_settings(environment):
         raise ImproperlyConfigured(f"{key} must name one host, database and user.")
     if testing and (host not in LOOPBACK or name != "tuitionpro_test"):
         raise ImproperlyConfigured("Tests require a loopback tuitionpro_test database.")
+    if environment == "production" and parts["user"].split(".", 1)[0] == "postgres":
+        raise ImproperlyConfigured("Use a dedicated production database role.")
     remote = host not in LOOPBACK or environment == "production"
     options = {"sslmode": "verify-full" if remote else "prefer", "connect_timeout": 5}
+    if testing:
+        options["hostaddr"] = "::1" if host == "::1" else "127.0.0.1"
     if remote:
         certificate = os.environ.get("DATABASE_SSLROOTCERT")
-        if not certificate:
+        if not certificate or not Path(certificate).is_file():
             raise ImproperlyConfigured("Set DATABASE_SSLROOTCERT for verified PostgreSQL TLS.")
         options["sslrootcert"] = certificate
 

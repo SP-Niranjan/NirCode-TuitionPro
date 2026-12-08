@@ -1,4 +1,4 @@
-﻿from calendar import monthrange
+from calendar import monthrange
 from decimal import Decimal
 
 from django.db import transaction
@@ -109,8 +109,8 @@ def matching_rules(rules, student, period):
 
 @transaction.atomic
 def generate_bills(centre, actor, period, academic_year="", due_day=None):
-    Centre.objects.select_for_update(no_key=True).get(pk=centre.pk)
-    academic_year = academic_year or school_year(period)
+    centre = Centre.objects.select_for_update(no_key=True).get(pk=centre.pk)
+    academic_year = academic_year or centre.academic_year or school_year(period)
     rules = sorted(FeeRule.objects.filter(
         centre=centre, enabled=True, starts_on__lte=period,
     ).filter(Q(ends_before=None) | Q(ends_before__gt=period)).filter(
@@ -175,6 +175,8 @@ def record_payment(centre, student, actor, values):
         if existing.student_id != student.pk or any(getattr(existing, field) != value for field, value in values.items()):
             raise ValidationError("This payment retry does not match the original payment.")
         return payment_snapshot(existing), False
+    if values["method"] not in centre.payment_methods:
+        raise ValidationError({"method": "This payment method is disabled for the centre."})
     if student.archived_at and current_outstanding(student) < values["amount"]:
         raise ValidationError("An archived student may settle outstanding bills only.")
     payment = Payment.objects.create(centre=centre, student=student, recorded_by=actor, **values)

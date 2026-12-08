@@ -4,11 +4,20 @@ from django.conf import settings
 from django.db import models
 
 
+def available_payment_methods():
+    return ["cash", "upi", "bank", "cheque"]
+
+
 class Centre(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=160)
     slug = models.SlugField(unique=True)
     is_active = models.BooleanField(default=True)
+    address = models.CharField(max_length=500, blank=True)
+    contact_phone = models.CharField(max_length=24, blank=True)
+    academic_year = models.CharField(max_length=9, blank=True)
+    payment_methods = models.JSONField(default=available_payment_methods)
+    logo_key = models.CharField(max_length=180, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -49,3 +58,15 @@ class AuditEvent(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["centre", "occurred_at"])]
+
+class LoginSession(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    expires_at = models.DateTimeField(db_index=True)
+    revoked_at = models.DateTimeField(null=True)
+
+
+class LoginWindow(models.Model):
+    client_key = models.CharField(primary_key=True, max_length=64)
+    started_at = models.DateTimeField(db_index=True)
+    attempts = models.PositiveSmallIntegerField()

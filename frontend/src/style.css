@@ -145,3 +145,7 @@ dd { margin-top: .25rem; font-weight: 650; overflow-wrap: anywhere; }
 .analytics-table { border-collapse: collapse; width: 100%; min-width: max-content; text-align: left; }
 .analytics-table th, .analytics-table td { max-width: 19rem; padding: .6rem .65rem; border-bottom: 1px solid var(--border); white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
 .analytics-table th { color: var(--muted); font-size: .82rem; }
+
+.password-dialog { margin: auto; width: min(28rem, calc(100% - 2rem)); color: var(--ink); }
+.password-dialog::backdrop { background: rgb(9 24 28 / 65%); }
+.centre-logo { width: 8rem; max-width: 100%; max-height: 5rem; object-fit: contain; margin-block: .6rem; }

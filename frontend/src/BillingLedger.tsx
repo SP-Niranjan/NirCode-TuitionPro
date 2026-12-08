@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AcademicSelect } from './StudentForm'
 import { monthDate, paymentMethods, rupees } from './billingApi'
@@ -7,10 +7,12 @@ import type { Operation } from './BillingRules'
 
 const methodName = (method: string) => paymentMethods[method as keyof typeof paymentMethods] ?? method
 
-export function BillingLedger({ api, student, manager, busy, perform }: {
-  api: BillingApi; student: BillingStudent; manager: boolean; busy: boolean; perform: Operation
+export function BillingLedger({ api, student, methods, manager, busy, perform }: {
+  api: BillingApi; student: BillingStudent; methods?: string[]; manager: boolean; busy: boolean; perform: Operation
 }) {
   const [ledger, setLedger] = useState<Ledger>()
+  const [billsPage, setBillsPage] = useState(1)
+  const [paymentsPage, setPaymentsPage] = useState(1)
   const [error, setError] = useState('')
   const [month, setMonth] = useState('')
   const [posting, setPosting] = useState(false)
@@ -21,12 +23,12 @@ export function BillingLedger({ api, student, manager, busy, perform }: {
 
   useEffect(() => {
     let active = true
-    api.ledger(student.id, month).then(data => { if (active) { setLedger(data); setError('') } })
+    api.ledger(student.id, month, billsPage, paymentsPage).then(data => { if (active) { setLedger(data); setError('') } })
       .catch(err => { if (active) setError(err instanceof Error ? err.message : 'Could not load billing history.') })
     return () => { active = false }
-  }, [api, student.id, month])
+  }, [api, student.id, month, billsPage, paymentsPage])
 
-  const refresh = async () => setLedger(await api.ledger(student.id, month))
+  const refresh = async () => setLedger(await api.ledger(student.id, month, billsPage, paymentsPage))
 
   async function pay(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -84,8 +86,8 @@ export function BillingLedger({ api, student, manager, busy, perform }: {
         <div className="field-grid">
           <label>Amount received<input name="amount" type="number" min="0.01" step="0.01" required /></label>
           <label>Payment date<input name="paid_on" type="date" required /></label>
-          <AcademicSelect label="Payment method" name="method" required value="cash"
-            options={Object.entries(paymentMethods).map(([id, name]) => ({ id, name }))} />
+          <AcademicSelect label="Payment method" name="method" required value={methods?.[0] ?? "cash"}
+            options={Object.entries(paymentMethods).filter(([id]) => !methods || methods.includes(id)).map(([id, name]) => ({ id, name }))} />
           <label>Preferred billing month<input name="billing_period" type="month" /></label>
           <label>Transaction reference<input name="external_ref" maxLength={120} /></label>
           <label>Payment remarks<input name="remarks" maxLength={240} /></label>
@@ -115,6 +117,10 @@ export function BillingLedger({ api, student, manager, busy, perform }: {
               onClick={() => setAdjusting(bill)}>Adjust bill</button>}
           </div>
         </li>)}</ul>
+        {(ledger.bills_paging.previous || ledger.bills_paging.next) && <nav className="pagination" aria-label="Bill pages">
+          <button type="button" className="quiet bordered" disabled={!ledger.bills_paging.previous || busy} onClick={() => setBillsPage(page => page - 1)}>Previous bills</button>
+          <button type="button" className="quiet bordered" disabled={!ledger.bills_paging.next || busy} onClick={() => setBillsPage(page => page + 1)}>Next bills</button>
+        </nav>}
       </section>
       {adjusting && <form onSubmit={adjust} className="student-form">
         <fieldset disabled={busy}><legend>Adjust {adjusting.period.slice(0, 7)} bill</legend>
@@ -130,7 +136,7 @@ export function BillingLedger({ api, student, manager, busy, perform }: {
       </form>}
       <section className="student-guardians">
         <div className="panel-header"><h3>Payment history</h3>
-          <label>Payment history month<input type="month" value={month} disabled={busy} onChange={event => setMonth(event.target.value)} /></label>
+          <label>Payment history month<input type="month" value={month} disabled={busy} onChange={event => { setMonth(event.target.value); setPaymentsPage(1) }} /></label>
         </div>
         {!ledger.payments.length && <p>No payments for this selection.</p>}
         <ul className="catalog-list">{ledger.payments.map(payment => <li key={payment.id}>
@@ -147,6 +153,10 @@ export function BillingLedger({ api, student, manager, busy, perform }: {
           {manager && !payment.reversed_at && <button type="button" className="quiet bordered" disabled={busy}
             onClick={() => setReversing(payment)}>Reverse payment</button>}
         </li>)}</ul>
+        {(ledger.payments_paging.previous || ledger.payments_paging.next) && <nav className="pagination" aria-label="Payment pages">
+          <button type="button" className="quiet bordered" disabled={!ledger.payments_paging.previous || busy} onClick={() => setPaymentsPage(page => page - 1)}>Previous payments</button>
+          <button type="button" className="quiet bordered" disabled={!ledger.payments_paging.next || busy} onClick={() => setPaymentsPage(page => page + 1)}>Next payments</button>
+        </nav>}
       </section>
     </>}
     {reversing && <form onSubmit={reverse} className="student-form">

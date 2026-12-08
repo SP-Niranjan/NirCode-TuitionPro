@@ -8,6 +8,9 @@ import { BillingWorkspace } from './BillingWorkspace'
 import { AttendanceToday, AttendanceWorkspace } from './AttendanceWorkspace'
 import { NotificationWorkspace } from './NotificationWorkspace'
 import { AnalyticsWorkspace, PlatformOverview } from './AnalyticsWorkspace'
+import { PasswordDialog } from './PasswordDialog'
+import { CentreSettings } from './CentreSettings'
+import { CentreLogo } from './CentreLogo'
 import type { BillingStudent } from './billingApi'
 
 function Brand() {
@@ -29,7 +32,8 @@ export function App() {
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [section, setSection] = useState<'centre' | 'students' | 'billing' | 'attendance' | 'notifications' | 'dashboard' | 'reports' | 'platform'>('centre')
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [section, setSection] = useState<'centre' | 'students' | 'billing' | 'attendance' | 'notifications' | 'dashboard' | 'reports' | 'platform' | 'settings'>('centre')
   const [attendanceStudent, setAttendanceStudent] = useState<{ id: string; name: string }>()
   const [billingStudent, setBillingStudent] = useState<BillingStudent>()
   const [dark, setDark] = useState(() => localStorage.getItem('tuitionpro-theme') === 'dark')
@@ -40,6 +44,7 @@ export function App() {
   }
 
   function clearSession() {
+    setChangingPassword(false)
     setSection('centre')
     setBillingStudent(undefined)
     setAttendanceStudent(undefined)
@@ -139,6 +144,7 @@ export function App() {
       <div className="theme-slot">{theme}</div>
       <form className="login-form" onSubmit={authenticate}>
         <h1>Sign in</h1>
+        {notice && <p role="status" className="feedback success">{notice}</p>}
         {errorBanner}
         <label>Username<input name="username" required autoComplete="username" /></label>
         <label>Password<input name="password" required type="password" autoComplete="current-password" /></label>
@@ -177,17 +183,22 @@ export function App() {
           aria-current={section === 'notifications' ? 'page' : undefined} onClick={() => {
             setMenu(false); setSection('notifications')
           }}>Notifications</a>}
+        {workspace && canEditCentre(workspace.role) && <a href="#workspace" className={section === 'settings' ? 'active-link' : undefined}
+          aria-current={section === 'settings' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('settings') }}>Settings</a>}
         {user.platformRole && <a href="#workspace" className={section === 'platform' ? 'active-link' : undefined}
           aria-current={section === 'platform' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('platform') }}>Platform overview</a>}
         {user.platformRole && <a href="/admin/">Platform administration</a>}
       </nav>
       <div className="sidebar-footer"><p>{user.username}</p>{theme}
+        <button type="button" className="quiet" disabled={busy} onClick={() => setChangingPassword(true)}>Change password</button>
         <button type="button" className="quiet" disabled={busy} onClick={signOut}>Sign out</button>
       </div>
     </aside>
+    {changingPassword && <PasswordDialog close={() => setChangingPassword(false)}
+      changed={() => { clearSession(); setError(''); setNotice('Password changed. Sign in again.') }} />}
     <main className="workspace" id="workspace">
       <header className="page-header">
-        <h1>{section === 'dashboard' ? 'Dashboard' : section === 'reports' ? 'Reports' : section === 'platform' ? 'Platform overview' : section === 'students' ? 'Students' : section === 'notifications' ? 'Notifications' : section === 'attendance' && canAttend ? 'Attendance' : section === 'billing' && canBill ? 'Fees and payments' : 'Centre workspace'}</h1>
+        <h1>{section === 'settings' ? 'Settings' : section === 'dashboard' ? 'Dashboard' : section === 'reports' ? 'Reports' : section === 'platform' ? 'Platform overview' : section === 'students' ? 'Students' : section === 'notifications' ? 'Notifications' : section === 'attendance' && canAttend ? 'Attendance' : section === 'billing' && canBill ? 'Fees and payments' : 'Centre workspace'}</h1>
         {!!user.centres.length && <label>Active centre
           <select value={id} disabled={busy} onChange={event => {
             setId(event.target.value); setBillingStudent(undefined); setAttendanceStudent(undefined); setError(''); setNotice('')
@@ -202,6 +213,7 @@ export function App() {
         <p>{user.platformRole ? 'Create a centre in platform administration.' : 'Ask your administrator to assign you to a centre.'}</p>
       </section>}
       {id && loading && <p role="status">Loading centre…</p>}
+      {workspace && canEditCentre(workspace.role) && section === 'settings' && <CentreSettings key={workspace.id} centre={workspace.id} logoChanged={has_logo => setWorkspace(current => current && { ...current, has_logo })} />}
       {user.platformRole && section === 'platform' && <PlatformOverview />}
       {workspace && (section === 'dashboard' || section === 'reports') &&
         <AnalyticsWorkspace key={workspace.id} centre={workspace.id} mode={section} dark={dark} actions={[
@@ -220,11 +232,12 @@ export function App() {
       {workspace && canAttend && section === 'centre' && <AttendanceToday key={workspace.id} centre={workspace.id} />}
       {workspace && canBill && section === 'billing' &&
         <BillingWorkspace key={workspace.id + ':' + (billingStudent?.id ?? '')} centre={workspace} initialStudent={billingStudent} />}
-      {workspace && (section === 'centre' || section === 'billing' && !canBill || section === 'attendance' && !canAttend) && <section className="panel">
+      {workspace && (section === 'centre' || section === 'billing' && !canBill || section === 'attendance' && !canAttend || section === 'settings' && !canEditCentre(workspace.role)) && <section className="panel">
         <div className="panel-header"><h2>Centre details</h2>
           {!editing && canEditCentre(workspace.role) &&
             <button type="button" className="quiet bordered" onClick={() => setEditing(true)}>Edit name</button>}
         </div>
+        {workspace.has_logo && <CentreLogo key={workspace.id} centre={workspace.id} />}
         <dl className="details">
           <div><dt>Name</dt><dd>{workspace.name}</dd></div>
           <div><dt>Centre code</dt><dd>{workspace.slug}</dd></div>

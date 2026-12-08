@@ -30,7 +30,9 @@ export type Payment = {
   reversed_at: string | null; reversal_reason: string; allocations: { period: string; amount: string }[]
 }
 export type Ledger = { student: { id: string; name: string; code: string }; outstanding: string
-  credit: string; bills: Bill[]; payments: Payment[] }
+  credit: string; bills: Bill[]; payments: Payment[]
+  bills_paging: LedgerPage; payments_paging: LedgerPage }
+export type LedgerPage = { previous: boolean; next: boolean }
 
 export function monthDate(month: string) {
   return month ? month + '-01' : null
@@ -51,7 +53,7 @@ export function billingApi(centre: string) {
   const json = (data: object, method = 'POST') => ({ method, body: JSON.stringify(data) })
   const student = (id: string) => 'students/' + id + '/'
   return {
-    setup: () => request<Pick<Catalog, 'options' | 'batches' | 'standards'>>(base + 'setup/'),
+    setup: () => request<Pick<Catalog, 'options' | 'batches' | 'standards'> & { payment_methods: string[] }>(base + 'setup/'),
     rules: () => request<FeeRule[]>(base + 'rules/'),
     saveRule: (data: object, id?: number) => request<FeeRule>(
       base + 'rules/' + (id ? id + '/' : ''), json(data, id ? 'PATCH' : 'POST')),
@@ -63,8 +65,11 @@ export function billingApi(centre: string) {
       base + 'pending/?page=' + page, json(data)),
     exportPending: async (ext: string, data: object) =>
       (await authorizedResponse(base + 'pending/export/' + ext + '/', json(data))).blob(),
-    ledger: (id: string, month = '') => request<Ledger>(base + student(id) +
-      (month ? '?payment_month=' + encodeURIComponent(monthDate(month)!) : '')),
+    ledger: (id: string, month = '', billsPage = 1, paymentsPage = 1) => {
+      const params = new URLSearchParams({ bills_page: String(billsPage), payments_page: String(paymentsPage) })
+      if (month) params.set('payment_month', monthDate(month)!)
+      return request<Ledger>(base + student(id) + '?' + params)
+    },
     pay: (id: string, data: object) => request<Payment>(base + student(id) + 'payments/', json(data)),
     reverse: (id: string, payment: number, reason: string) => request<Payment>(
       base + student(id) + 'payments/' + payment + '/reverse/', json({ reason })),

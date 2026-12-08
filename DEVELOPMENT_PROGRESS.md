@@ -136,3 +136,20 @@ Added centre and platform dashboards, Chart.js visualizations with accessible da
 ### Changed files and next phase
 
 Added backend/reporting, dashboard and reporting UI, local tests and PostgreSQL indexes. Updated shared spreadsheet sanitization, fee display for signed amounts, the API documentation, architecture and schema. Phase 7 has not started.
+
+## Phase 7 — Security, integration and recovery
+
+Implemented revocable JWT sessions, locked refresh rotation, shared PostgreSQL login throttling, self-service password changes, request-log redaction, trusted proxy controls, HTTPS and database configuration checks. Added scoped centre settings, staff account management, private logos and accepted payment methods. Optimized bulk reminder preparation from 67 to 11 SQL statements for ten notices and paginated billing histories. Updated Django REST Framework and Pillow to patched versions.
+
+### Verification
+
+- Isolated PostgreSQL 17.12: 50 Pytest tests passed. The complete synthetic centre workflow and the cross-tenant API matrix passed.
+- Vitest: 13 passed. TypeScript and Vite production build passed.
+- Playwright: 9 passed, including 360, 390, 768, 1024 and 1440 px width checks, keyboard password dialog, and regression workflows for students, billing, attendance, reminders and reports.
+- Django system and migration drift checks passed. The Phase 6 schema upgrade passed. A synthetic PostgreSQL dump restored into a new database and retained the tested financial, attendance, notification and tenant relationships.
+- pip check, pip-audit and npm audit passed after upgrades. The production configuration check reported two HSTS policy warnings for subdomains and preload. Redacted Git and frontend scans detected no credentials.
+- Corrected the saved private database password delimiter offline. The private .env is ignored and the template contains placeholders. Supabase V2 was not contacted or modified. The current development database login is privileged and credential rotation remains unconfirmed.
+
+### Changed files and next phase
+
+Updated authentication, centre and billing settings, notifications, dependency floors, frontend controls, migrations, tests and security documentation. See PHASE_7_AUDIT_REPORT.md for pending Supabase migrations, deployment prerequisites and open verification items. Phase 8 has not started.

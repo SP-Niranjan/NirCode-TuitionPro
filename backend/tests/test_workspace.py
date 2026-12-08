@@ -1,7 +1,7 @@
 import pytest
 from django.core.cache import cache
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import AccessToken
+from workspace.auth_security import new_session_tokens
 
 from workspace.models import AuditEvent, Centre, Membership
 
@@ -25,7 +25,7 @@ def test_cross_tenant_and_role_permissions(django_user_model, role, status):
     Membership.objects.create(user=user, centre=hidden, role=role)
     client = APIClient()
     assert client.get("/api/me/").status_code == 401
-    client.credentials(HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(user)}")
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {new_session_tokens(user)['access']}")
     assert [item["id"] for item in client.get("/api/me/").json()["centres"]] == [str(centre.id)]
     assert client.get(f"/api/centres/{centre.id}/").json()["role"] == role
     for invisible in (other, hidden):
@@ -41,7 +41,7 @@ def test_platform_user_can_manage_active_centres(django_user_model):
     user = django_user_model.objects.create_superuser(username="platform")
     centre = Centre.objects.create(name="Synthetic Centre", slug="one")
     client = APIClient()
-    client.credentials(HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(user)}")
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {new_session_tokens(user)['access']}")
     assert client.get(f"/api/centres/{centre.id}/").json()["role"] == "super_admin"
     assert client.patch(f"/api/centres/{centre.id}/", {"name": "   "}, format="json").status_code == 400
 
