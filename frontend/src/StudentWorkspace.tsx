@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Workspace } from './api'
+import type { BillingStudent } from './billingApi'
 import { AcademicSetup, batchSchedule } from './AcademicSetup'
 import { canEditCentre } from './roles'
 import { AcademicSelect, StudentForm } from './StudentForm'
@@ -68,7 +69,7 @@ function StudentPhoto({ profile, api, manager, busy, run }: {
   </section>
 }
 
-export function StudentWorkspace({ centre }: { centre: Workspace }) {
+export function StudentWorkspace({ centre, onBilling }: { centre: Workspace; onBilling?: (student: BillingStudent) => void }) {
   const api = useMemo(() => studentApi(centre.id), [centre.id])
   const manager = canEditCentre(centre.role)
   const [screen, setScreen] = useState<Screen>('list')
@@ -173,6 +174,8 @@ export function StudentWorkspace({ centre }: { centre: Workspace }) {
     </section>}
     {screen === 'profile' && profile && <section className="panel">
       <div className="panel-header"><h2>{profile.full_name}</h2>
+        {onBilling && <button type="button" className="quiet bordered" disabled={busy}
+          onClick={() => onBilling(profile)}>Fee and payment history</button>}
         {manager && !profile.archived_at && <div className="flex flex-wrap gap-2">
           <button className="quiet bordered" type="button" disabled={busy} onClick={() => show('edit')}>Edit profile</button>
           <button className="quiet bordered" type="button" disabled={busy} onClick={() => {

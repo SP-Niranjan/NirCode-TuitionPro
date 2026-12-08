@@ -30,3 +30,22 @@ Routes are relative to /api/centres/{centre_uuid}/ and require bearer authorizat
 | GET, POST or DELETE students/{uuid}/photo/ | Read JPEG bytes, upload one JPEG or PNG as multipart photo, or remove the photograph. |
 
 Centre and platform administrators manage records and exports. Teachers read limited profiles in assigned batches. Accountants see billing fields and the primary phone. Archived records remain visible to managers through the archived filter. Search terms use request bodies to keep names and phone numbers out of ordinary URL logs.
+
+## Phase 3 fees and payments
+
+Routes are relative to /api/centres/{centre_uuid}/billing/. Amounts are decimal strings and billing months use the first day of the month.
+
+| Method and route | Purpose |
+| --- | --- |
+| GET setup/ | Load tenant academic options and batches for billing. |
+| GET or POST rules/ | List or create fee rules. Administrators only. |
+| GET or PATCH rules/{id}/ | View revision history or edit a rule. Administrators only. |
+| GET or POST runs/ | List recent billing runs or generate bills for a period. |
+| POST students/?page=1 | Find students by name, ID or guardian phone using JSON q. |
+| GET students/{uuid}/ | Get bills, outstanding, advance credit and payment history. Optional payment_month filters payment history. |
+| POST students/{uuid}/payments/ | Record a payment. Reuse request_id for retries. |
+| POST students/{uuid}/payments/{id}/reverse/ | Reverse a payment with a reason. Administrators only. |
+| POST students/{uuid}/bills/{id}/adjust/ | Add a charge, discount or concession with a reason. Administrators only. |
+| POST pending/ or pending/export/{csv or xlsx}/ | Find unpaid bills and export the filtered result. |
+
+Pending filters are period, standard, batch, q, due_after, due_before and overdue. Earlier outstanding balances are displayed for context and excluded from the filtered bill total to avoid double counting.

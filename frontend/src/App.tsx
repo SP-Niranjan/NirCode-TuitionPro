@@ -4,6 +4,8 @@ import { account, centre, login, logout, rename, restore } from './api'
 import type { Account, Workspace } from './api'
 import { canEditCentre, roles } from './roles'
 import { StudentWorkspace } from './StudentWorkspace'
+import { BillingWorkspace } from './BillingWorkspace'
+import type { BillingStudent } from './billingApi'
 
 function Brand() {
   return <div className="brand">
@@ -24,7 +26,8 @@ export function App() {
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [section, setSection] = useState<'centre' | 'students'>('centre')
+  const [section, setSection] = useState<'centre' | 'students' | 'billing'>('centre')
+  const [billingStudent, setBillingStudent] = useState<BillingStudent>()
   const [dark, setDark] = useState(() => localStorage.getItem('tuitionpro-theme') === 'dark')
 
   function applyUser(current: Account) {
@@ -34,6 +37,7 @@ export function App() {
 
   function clearSession() {
     setSection('centre')
+    setBillingStudent(undefined)
     setUser(null)
     setId('')
     setEditing(false)
@@ -138,6 +142,7 @@ export function App() {
     </main>
   </div>
 
+  const canBill = workspace && (canEditCentre(workspace.role) || workspace.role === 'accountant')
   return <div className="workspace-layout">
     <header className="mobile-bar"><Brand />
       <button className="quiet" type="button" aria-expanded={menu} aria-controls="workspace-nav"
@@ -150,6 +155,10 @@ export function App() {
           aria-current={section === 'centre' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('centre') }}>Centre workspace</a>
         {id && <a href="#workspace" className={section === 'students' ? 'active-link' : undefined}
           aria-current={section === 'students' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('students') }}>Students</a>}
+        {canBill && <a href="#workspace" className={section === 'billing' ? 'active-link' : undefined}
+          aria-current={section === 'billing' ? 'page' : undefined} onClick={() => {
+            setMenu(false); setBillingStudent(undefined); setSection('billing')
+          }}>Fees and payments</a>}
         {user.platformRole && <a href="/admin/">Platform administration</a>}
       </nav>
       <div className="sidebar-footer"><p>{user.username}</p>{theme}
@@ -158,10 +167,10 @@ export function App() {
     </aside>
     <main className="workspace" id="workspace">
       <header className="page-header">
-        <h1>{section === 'students' ? 'Students' : 'Centre workspace'}</h1>
+        <h1>{section === 'students' ? 'Students' : section === 'billing' && canBill ? 'Fees and payments' : 'Centre workspace'}</h1>
         {!!user.centres.length && <label>Active centre
           <select value={id} disabled={busy} onChange={event => {
-            setId(event.target.value); setError(''); setNotice('')
+            setId(event.target.value); setBillingStudent(undefined); setError(''); setNotice('')
           }}>
             {user.centres.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
@@ -173,8 +182,11 @@ export function App() {
         <p>{user.platformRole ? 'Create a centre in platform administration.' : 'Ask your administrator to assign you to a centre.'}</p>
       </section>}
       {id && loading && <p role="status">Loading centre…</p>}
-      {workspace && section === 'students' && <StudentWorkspace key={workspace.id} centre={workspace} />}
-      {workspace && section === 'centre' && <section className="panel">
+      {workspace && section === 'students' && <StudentWorkspace key={workspace.id} centre={workspace}
+        onBilling={canBill ? student => { setBillingStudent(student); setSection('billing') } : undefined} />}
+      {workspace && canBill && section === 'billing' &&
+        <BillingWorkspace key={workspace.id + ':' + (billingStudent?.id ?? '')} centre={workspace} initialStudent={billingStudent} />}
+      {workspace && (section === 'centre' || section === 'billing' && !canBill) && <section className="panel">
         <div className="panel-header"><h2>Centre details</h2>
           {!editing && canEditCentre(workspace.role) &&
             <button type="button" className="quiet bordered" onClick={() => setEditing(true)}>Edit name</button>}

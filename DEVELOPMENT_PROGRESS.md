@@ -50,3 +50,39 @@ Photographs are validated and re-encoded, stored privately, and served through a
 ### Changed files and next phase
 
 The students Django app and migrations, the workspace navigation and student frontend, PostgreSQL and Playwright tests, and the environment and setup documentation were updated. Fee structures and billing, payment and attendance history are deferred to their scheduled phases. Phase 3 has not started.
+
+### Live Supabase preflight
+
+- The saved DATABASE_URL still has an unescaped password delimiter. A read-only check encoded it in memory and verified Django could reach the Supabase Session pooler using SSL verify-full. SELECT 1 succeeded. The private environment file was left as supplied.
+- The inventory found 76 unexpected non-managed relations across public and ntp_test, including existing academic and account tables and an ntp_test migration table. The target was not empty. Stopped before applying migrations or changing database records. A live migration plan and live verification of Phase 1 and Phase 2 tables, authentication and tenant isolation were not completed. The local PostgreSQL verification above still applies.
+- The configured Storage URL was not a matching Supabase project API origin. Skipped the authenticated storage request. The private student-photos bucket and whether the target is the intended development project remain unverified.
+- Resume only with a confirmed development target, corrected connection settings and a verified migration plan. Phase 3 has not started.
+
+### NirCode-TuitionPro-V2 preflight
+
+- The project-root private configuration still points to a previously configured Supabase database project. Its saved database URI contains an unescaped delimiter, and the Storage URL is not a valid matching Supabase project API origin.
+- Stopped before connecting to a database or sending the Storage key. SSL, SELECT 1, the table inventory, migrations and the private student-photos bucket could not be verified for V2. No migrations or remote writes were attempted. Phase 3 remains on hold.
+
+### NirCode-TuitionPro-V2 live verification
+
+- The database and Storage API project references matched. Django connected to the Supabase Session pooler with SSL verify-full and SELECT 1 returned 1. The saved DATABASE_URL still contains an unescaped password delimiter. The check encoded it in memory; the private file was not changed.
+- The preflight found 46 Supabase-managed relations and no application relations. Reviewed and committed 33 existing Phase 1 and Phase 2 forward migrations. Verified 20 Django tables and no pending migrations.
+- Supabase would grant API roles default access to new public tables. Within the migration transaction, revoked those grants on the newly created Django tables and sequences and verified that anon, authenticated and service_role have no effective access to them. Existing Supabase-managed objects and their privileges were left intact.
+- Authenticated Storage listing succeeded. Created student-photos because it was missing, then verified its private bucket metadata. No student photographs were uploaded.
+- No existing records were deleted, no database was reset, and Phase 3 has not started.
+
+## Phase 3 — Fees and payments
+
+Implemented tenant-scoped fee rules, audit revisions, billing runs, immutable charge snapshots, adjustments, payment receipts and allocations, reversals, pending balances and filtered CSV and Excel exports. The workspace exposes the fee setup, monthly billing, pending fees and student ledgers to the appropriate roles. Staff can reach fee and payment history from student profiles.
+
+### Verification
+
+- Isolated PostgreSQL 17.12 only. Both Phase 3 migrations applied locally and the migration drift check reported no changes.
+- Pytest: 21 passed, covering default prices, scheduled overrides, one-time fees, duplicate billing, historical snapshots, partial and advance payments, concessions, previous balances, reversals, concurrent retries, exports and tenant permission checks.
+- Vitest: 8 passed. TypeScript and the Vite production build passed.
+- Playwright with Chrome: 5 passed, including monthly billing, partial payment and reversal through the responsive workspace and regression coverage for Phases 1 and 2.
+- The private V2 database and Storage project references match, and the CA path exists. The saved DATABASE_URL still has an unescaped password delimiter. The private file and live Supabase database were left unchanged. No Phase 3 migration or automated test ran against V2.
+
+### Changed files and next phase
+
+Added backend/billing, migrations, billing tests and frontend billing views. Updated the existing student profile navigation, export helper and reference documentation. The next phase is attendance. Phase 4 has not started.

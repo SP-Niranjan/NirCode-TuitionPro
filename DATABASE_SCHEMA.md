@@ -13,3 +13,5 @@ Phase 1 migrations create UUID centres with unique slugs, memberships with uniqu
 Use UUID or stable identifiers for public resources, UTC timestamps, and tenant-local calendar dates. Add database constraints alongside application validation. Use protected foreign keys for financial history.
 
 The student UUID and generated code are stable. PostgreSQL enforces unique codes and a centre-scoped admission fingerprint derived from normalized name, date of birth and primary guardian phone. Archiving preserves the student and guardian rows, changes their status to discontinued and records an archive timestamp. The photo field stores only a private object key. Replaced or removed keys remain in PhotoDeletion until cleanup succeeds.
+
+Phase 3 adds FeeRule, FeeRevision, BillingRun, MonthlyBill, BillCharge, FeeAdjustment, Payment and PaymentAllocation. MonthlyBill is unique per student and period. Payment uses a unique receipt and a centre-scoped retry key and deduplicates nonblank external references per centre and payment method. Fee adjustments and reversals retain the original financial records and their audit trail.

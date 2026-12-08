@@ -47,3 +47,9 @@ Open [TuitionPro](http://localhost:5173) or [platform administration](http://loc
 Open Students, then create a batch with tuition days and timings in Academic setup. Assign a teacher to make that batch visible in their directory. Use Admit student to register a profile and add an optional photograph from the saved profile. The directory provides filters, paging and CSV or Excel export. Archived students remain accessible through Archived only.
 
 See the Supabase setup guide for configuring the private photo bucket. Local photographs live under the ignored .local/student-photos directory and are served through the same authenticated API.
+
+## Fees and payments
+
+Administrators and accountants can open Fees and payments to generate monthly bills, look up a student ledger, record payments and export pending fees. Administrators also manage fee structures, adjust unpaid bills, and reverse payments with a reason.
+
+Apply the billing migrations to your local development database before opening this module. Run automated tests only against the dedicated local PostgreSQL test database. Before a future Supabase rollout, keep the new Django tables outside Data API client access, as with the existing V2 tables.

@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 
 from django.http import HttpResponse
 from openpyxl import Workbook
@@ -25,19 +25,23 @@ def export_rows(students):
 
 
 def student_export(students, extension):
+    return export_table(HEADERS, export_rows(students), extension, "students")
+
+
+def export_table(headers, rows, extension, filename):
     if extension == "csv":
         response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8")
         writer = csv.writer(response)
-        writer.writerow(HEADERS)
-        for row in export_rows(students):
+        writer.writerow(headers)
+        for row in rows:
             writer.writerow([spreadsheet_text(value) for value in row])
     else:
         response = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         workbook = Workbook(write_only=True)
-        sheet = workbook.create_sheet("Students")
-        sheet.append(HEADERS)
-        for row in export_rows(students):
+        sheet = workbook.create_sheet(filename)
+        sheet.append(headers)
+        for row in rows:
             sheet.append([spreadsheet_text(value) for value in row])
         workbook.save(response)
-    response["Content-Disposition"] = f'attachment; filename="students.{extension}"'
+    response["Content-Disposition"] = f'attachment; filename="{filename}.{extension}"'
     return response
