@@ -1,20 +1,29 @@
-# Backup and recovery planning
+# Backup and recovery
 
-Use an approved administrative backup login with read access to application schemas. Supply connection credentials using an access-controlled PostgreSQL password file and verified TLS. Export a custom-format pg_dump to encrypted access-controlled storage. Keep secrets separately in an approved secret store. Record the dump checksum and verify the archive contents with pg_restore --list.
+## Before a cloud change
 
-Restore to a newly created isolated PostgreSQL database using pg_restore --exit-on-error --no-owner. Reapply runtime grants, compare row counts and check tenant boundaries with synthetic or authorized verification. Never overwrite active production without explicit authorization.
+Obtain authorization and verify the target in the dashboard. Record the checkout commit, schema and migration inventory, database major version, owner and runtime grants, and the public API policy. During a maintenance window, pause application writes and photo cleanup so database rows and private objects can be reconciled. Capture authorized baselines for tenant row counts, bill balances, payment and reversal counts and totals, allocation totals, and orphan counts. Keep baselines and backups encrypted and access-controlled.
 
-Back up private Storage separately, preserve object IDs and metadata, then check representative restored objects via authorized access. Recover source from an approved Git repository and rebuild from the checkpoint. Backup automation, production retention and restoration drills are scheduled for Phase 8.
+Configure a local libpq service entry with the approved session-pooler or direct endpoint, `sslmode=verify-full`, and the downloaded CA path. Use a private password file or prompt for password entry. Run a PostgreSQL client at least as recent as the server major version. Never pass a credential-bearing URI in shell arguments.
+
+```sh
+PGSERVICE=tuitionpro_backup pg_dump --format=custom --schema=public --file="$BACKUP_FILE"
+pg_restore --list "$BACKUP_FILE"
+```
+
+Run from a protected path, encrypt the archive and preserve its SHA-256 checksum, timestamp and access list. Review the archive and retain separate permission and configuration records. This logical dump covers the Django public schema. Preserve Supabase project shell configuration separately. Archive private Storage objects and their names, MIME types, sizes and checksums in a separate encrypted object bundle. Include both photos and centre-logo prefixes. Supabase database dumps do not contain object bytes. [Supabase object backup options](https://supabase.com/docs/guides/storage/management/download-objects)
+
+## Restore to an isolated target
+
+Confirm the destination is a new, empty, isolated PostgreSQL database. Review the archive and verify the checksum. Use the schema owner and a dedicated libpq service name. Keep application traffic disabled throughout.
+
+```sh
+PGSERVICE=tuitionpro_recovery pg_restore --dbname=service=tuitionpro_recovery \
+  --exit-on-error --single-transaction --no-owner --no-privileges "$BACKUP_FILE"
+```
+
+Restore objects separately to a private bucket in the recovery environment using their original keys. Reapply approved privileges. Compare migration history and schema, including index validity, constraints and tenant foreign keys. Reconcile bills, allocations, reversals and outstanding balances against the baseline. Verify authorized user and tenant access, denied cross-centre access, photo reads and denied anonymous media access using synthetic accounts. Keep the active database intact and seek approval before any cutover. Roll back the application to a compatible image when possible. Preserve the current data, transaction timeline and failed release logs for reconciliation.
 
 ## Local recovery drill
 
-Use a throwaway loopback PostgreSQL cluster with the source database named tuitionpro_test. Set the test connection privately, apply migrations and seed synthetic recovery data with config.test_settings. Supply PostgreSQL authentication through a private password file or the local test environment.
-
-```powershell
-pg_dump -Fc -h 127.0.0.1 -p 55431 -U postgres -f .local/recovery.dump tuitionpro_test
-createdb -h 127.0.0.1 -p 55431 -U postgres tuitionpro_recovery
-pg_restore --exit-on-error --no-owner --no-privileges -h 127.0.0.1 -p 55431 -U postgres -d tuitionpro_recovery .local/recovery.dump
-psql -X -h 127.0.0.1 -p 55431 -U postgres -d tuitionpro_recovery -v ON_ERROR_STOP=1 -f backend/tests/verify_recovery.sql
-```
-
-For Supabase Storage, independently list and download the private student image and centre-logo prefixes through the official Storage tooling. Write files to an encrypted backup destination, recording each bucket, object key, MIME type, size and checksum in a manifest. Restore objects to a new private bucket in an isolated project with the original keys, reconcile against the restored database, then sample authorized reads and denial for unauthorized users. Keep temporary credentials out of scripts and shell history. [Supabase object backup options](https://supabase.com/docs/guides/storage/management/download-objects)
+Apply migrations in an isolated loopback PostgreSQL cluster, and load synthetic data with `backend/tests/seed_recovery.py` using `config.test_settings`. Dump to custom format, restore to a fresh isolated database, and run `backend/tests/verify_recovery.sql`. Phase 8 exercised this drill on PostgreSQL 17.12 and verified tenant, guardian, billing, allocation, attendance and notification relationships. Run a corresponding approved object restore drill before launch. Review retention dates and run periodic restore drills. Keep database archives, test records and private environment files outside Git and container images.

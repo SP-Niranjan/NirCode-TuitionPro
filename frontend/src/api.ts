@@ -8,12 +8,22 @@ let generation = 0
 let csrf = ''
 let refresh: Promise<boolean> | undefined
 
+const apiOrigin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '')
+const apiBase = apiOrigin + '/api/'
+export const platformAdminUrl = apiOrigin + '/admin/'
+
 class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 
 async function read<T>(response: Response): Promise<T> {
-  if (response.ok) return response.status === 204 ? undefined as T : response.json()
+  if (response.ok) {
+    if (response.status === 204) return undefined as T
+    if (!response.headers.get('Content-Type')?.includes('application/json')) {
+      throw new ApiError(response.status, 'The server returned an unexpected response.')
+    }
+    return response.json()
+  }
   const error = await response.json().catch(() => ({}))
   throw new ApiError(response.status, firstMessage(error) ?? 'The request could not be completed.')
 }
@@ -30,11 +40,13 @@ function firstMessage(value: unknown): string | undefined {
 
 async function session<T>(route: string, data: object = {}): Promise<T> {
   if (!csrf) {
-    const response = await fetch('/api/auth/csrf/')
+    const response = await fetch(apiBase + 'auth/csrf/', { credentials: 'include', cache: 'no-store' })
     csrf = (await read<{ csrfToken: string }>(response)).csrfToken
   }
-  const response = await fetch('/api/auth/' + route + '/', {
+  const response = await fetch(apiBase + 'auth/' + route + '/', {
     method: 'POST',
+    credentials: 'include',
+    cache: 'no-store',
     headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
@@ -70,8 +82,8 @@ async function beginSessionChange() {
 
 export async function authorizedResponse(path: string, init: RequestInit = {}): Promise<Response> {
   const started = generation
-  const send = () => fetch('/api/' + path, {
-    ...init, headers: {
+  const send = () => fetch(apiBase + path, {
+    ...init, credentials: 'include', cache: 'no-store', headers: {
       ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       Authorization: 'Bearer ' + access,
     },

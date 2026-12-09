@@ -153,3 +153,14 @@ Implemented revocable JWT sessions, locked refresh rotation, shared PostgreSQL l
 ### Changed files and next phase
 
 Updated authentication, centre and billing settings, notifications, dependency floors, frontend controls, migrations, tests and security documentation. See PHASE_7_AUDIT_REPORT.md for pending Supabase migrations, deployment prerequisites and open verification items. Phase 8 has not started.
+
+## Phase 8 — Release preparation and read-only integration verification
+
+Prepared Gunicorn and WhiteNoise production hosting, Docker and Compose, a Render Blueprint, backend environment templates, SPA routing and optional HTTPS API origin, liveness and readiness, and private/no-store API responses. Documented the release, database grants, credential rotation, backups, recovery and rollout. Public hosting remains pending approval.
+
+- Local PostgreSQL 17.12 passed 52 Pytest tests, the 43-migration fresh install, migration drift checks and synthetic backup/restore reconciliation. The SQL role plan passed two applications to a disposable local schema, with a runtime sequence insert and grant boundary checks.
+- Vitest passed 13 tests, Playwright passed 9 tests and TypeScript/Vite production build passed. Django production smoke verified proxy handling, HTTPS, HSTS, CSRF, SPA routes, health, API 404s and static assets. W005 and W021 remain pending the domain's HSTS policy. Docker/Render execution awaits Linux/hosting verification.
+- npm and Python dependency audits passed after updating pip. The environment template contains placeholders. The private environment remains ignored and intact. A redacted scan covered Git history, release source and frontend artifacts.
+- Live Django SELECT 1 succeeded over verify-full with client TLS. Database and Storage project references matched, and authenticated bucket metadata confirmed private `student-photos`. Independent dashboard display-name confirmation remains pending.
+- Live PostgreSQL showed 35 public tables, 147 constraints, 137 indexes and all 43 migrations applied consistently, with zero pending. Each Data API role held privileges on 15 public tables, and the pooler-to-database TLS indicator was false. The saved connection is privileged. No remote writes, migrations, permission changes, photos or messages were performed.
+- Before hosting, confirm credential rotation and the dashboard project, verify backups, obtain approval for SSL enforcement, Data API restrictions, dedicated roles and synthetic Storage operations, and verify the hosted proxy and runtime. See [FINAL_PROJECT_REPORT.md](FINAL_PROJECT_REPORT.md).

@@ -29,6 +29,12 @@ def postgres_settings(environment):
         raise ImproperlyConfigured("Tests require a loopback tuitionpro_test database.")
     if environment == "production" and parts["user"].split(".", 1)[0] == "postgres":
         raise ImproperlyConfigured("Use a dedicated production database role.")
+    try:
+        max_age = int(os.getenv("DATABASE_CONN_MAX_AGE", "60")) if environment == "production" else 0
+        if not 0 <= max_age <= 600:
+            raise ValueError
+    except ValueError:
+        raise ImproperlyConfigured("DATABASE_CONN_MAX_AGE must be between 0 and 600 seconds.") from None
     remote = host not in LOOPBACK or environment == "production"
     options = {"sslmode": "verify-full" if remote else "prefer", "connect_timeout": 5}
     if testing:
@@ -47,7 +53,7 @@ def postgres_settings(environment):
         "HOST": host,
         "PORT": parts.get("port", "5432"),
         "OPTIONS": options,
-        "CONN_MAX_AGE": 60 if environment == "production" else 0,
+        "CONN_MAX_AGE": max_age,
         "CONN_HEALTH_CHECKS": True,
     }
     if testing:

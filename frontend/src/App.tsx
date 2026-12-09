@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { account, centre, login, logout, rename, restore } from './api'
+import { account, centre, login, logout, platformAdminUrl, rename, restore } from './api'
 import type { Account, Workspace } from './api'
 import { canEditCentre, roles } from './roles'
 import { StudentWorkspace } from './StudentWorkspace'
@@ -187,7 +187,7 @@ export function App() {
           aria-current={section === 'settings' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('settings') }}>Settings</a>}
         {user.platformRole && <a href="#workspace" className={section === 'platform' ? 'active-link' : undefined}
           aria-current={section === 'platform' ? 'page' : undefined} onClick={() => { setMenu(false); setSection('platform') }}>Platform overview</a>}
-        {user.platformRole && <a href="/admin/">Platform administration</a>}
+        {user.platformRole && <a href={platformAdminUrl}>Platform administration</a>}
       </nav>
       <div className="sidebar-footer"><p>{user.username}</p>{theme}
         <button type="button" className="quiet" disabled={busy} onClick={() => setChangingPassword(true)}>Change password</button>

@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    env_file: .env.production
+    environment:
+      DATABASE_SSLROOTCERT: /run/pg-ca.pem
+      PORT: "8000"
+    volumes:
+      - type: bind
+        source: ${PG_CA_FILE:?Set PG_CA_FILE to the local CA file}
+        target: /run/pg-ca.pem
+        read_only: true
+    ports:
+      - "127.0.0.1:8000:8000"
