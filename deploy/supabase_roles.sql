@@ -68,13 +68,16 @@ BEGIN
         EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated, service_role, tuitionpro_runtime', table_name);
         IF table_name = 'django_migrations' THEN
             EXECUTE format('GRANT SELECT ON TABLE public.%I TO tuitionpro_runtime', table_name);
+        ELSIF left(table_name, 8) = 'billing_' THEN
+            -- Financial reversals and adjustments preserve their original rows.
+            EXECUTE format('GRANT SELECT, INSERT, UPDATE ON TABLE public.%I TO tuitionpro_runtime', table_name);
         ELSE
             EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO tuitionpro_runtime', table_name);
         END IF;
 
         FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
             IF has_any_column_privilege(api_role, format('public.%I', table_name), 'SELECT,INSERT,UPDATE,REFERENCES')
-               OR has_table_privilege(api_role, format('public.%I', table_name), 'DELETE,TRUNCATE,TRIGGER') THEN
+               OR has_table_privilege(api_role, format('public.%I', table_name), 'DELETE,TRUNCATE,TRIGGER,MAINTAIN') THEN
                 RAISE EXCEPTION 'Unexpected inherited Data API access on %', table_name;
             END IF;
         END LOOP;

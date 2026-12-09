@@ -35,7 +35,7 @@ def main():
             or not storage_match or storage.scheme != "https" or storage.path not in {"", "/"}
             or storage.query or storage.fragment or not ref or ref != storage_match[1]):
         raise ValueError
-    expected = os.getenv("EXPECTED_SUPABASE_PROJECT_REF")
+    expected = os.getenv("EXPECTED_SUPABASE_PROJECT_REF") or values.get("EXPECTED_SUPABASE_PROJECT_REF")
     if expected and ref != expected:
         raise ValueError
     cert = Path(values["DATABASE_SSLROOTCERT"])

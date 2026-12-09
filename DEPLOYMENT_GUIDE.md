@@ -18,6 +18,8 @@ For Compose, populate the ignored `.env.production` and set `PG_CA_FILE` in the 
 
 Use `/health/live/` for process liveness and `/health/ready/` for database connectivity. Readiness returns 503 without error detail on database failure. Readiness probes should be infrequent. They check connectivity, while migration status and schema comparison belong in the release gate.
 
+To rehearse startup on a Linux-capable Docker host, run `powershell -NoProfile -File deploy/smoke_docker.ps1` with Docker Engine available. The script builds the image and launches it without a network or published port, using ephemeral synthetic settings. It checks HTTPS redirection through the trusted proxy path, liveness, expected database-unavailable readiness, SPA routing, admin assets and API 404 handling. Follow this with a container test against a disposable TLS-enabled PostgreSQL instance populated exclusively with synthetic fixtures. Use that test to verify a successful readiness check, login and logout, tenant isolation and authorized photo requests. Keep V2 credentials out of both tests.
+
 ## Render
 
 - Review [render.yaml](render.yaml) in a private repo after approval. It specifies a free Docker service and a Static Site, with automatic deploys disabled and no managed database. The Docker service can also host the frontend alone on the same origin. Add the CA as a secret file named `supabase-ca.pem`. Confirm Render can provide a trusted ingress boundary before launch. Verify the edge strips forged protocol and peer headers. Keep the service out of use if the proxy trust requirement cannot be satisfied.

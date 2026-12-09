@@ -43,3 +43,25 @@ The pooler-to-PostgreSQL leg reported TLS disabled. Each Data API role had grant
 3. Approve synthetic Storage operations and verify authorized and unauthorized application paths. Confirm ledger and tenant checks in an isolated restore or approved staging.
 4. Approve public hosting and private repository linking separately. Follow the [deployment guide](DEPLOYMENT_GUIDE.md) for hosting, secure administrator initialization and post-deploy verification. Render free instances suspend when idle, share a monthly runtime allowance, and have usage limits. Review Supabase and Render quotas and billing before launch.
 5. Schedule restore drills, review storage and database capacity, track dependency advisories and expired authentication records, and test releases through staging. Review database grants and the Data API after every schema change.
+
+## Final pre-deployment rehearsal
+
+The read-only audit confirmed that database and Storage both matched the supplied NirCode-TuitionPro-V2 dashboard reference. Client-to-pooler verify-full, direct database TLS and private Storage metadata checks passed. The pooler-to-database connection reported TLS disabled. Credential retirement remains unconfirmed. The private environment and release source passed the redacted credential checks.
+
+The encrypted V2 database archive restored into isolated PostgreSQL 17.12. All 35 table counts, 43 migration identities, schema counts and billing, payment, reversal and allocation checks matched the read-only source snapshot. The Storage inventory contained zero objects. The DPAPI backup is scoped to the Windows user profile. Before launch, create and rehearse a portable encrypted recovery copy with a separately managed key. [Backup and recovery](BACKUP_RECOVERY_GUIDE.md)
+
+Each Data API role had grants on 15 public tables. Public RLS was disabled on all 35 tables, and Storage RLS was enabled on all 10 Storage tables. The catalog showed no policies in either schema. Two zero-row REST probes were denied at the database layer, and GraphQL returned 404. The application uses no Data API client. Confirm dashboard exposure and other consumers before approving a Data API change, then recheck Storage independently.
+
+The revised permission plan removed mock API grants and prohibited runtime deletion of financial rows in local PostgreSQL. The role plan ran twice successfully, and 13 focused Pytest checks passed. The synthetic Storage round-trip passed its dry-run gate. The Docker smoke script passed syntax validation. Docker and WSL were unavailable, so image build and container runtime verification remain pending.
+
+Approvals are required to enable Supabase SSL enforcement during a maintenance window, disable the Data API after confirming other consumers, apply the migration/runtime role and grant SQL, and upload and clean up one synthetic Storage object. Production hosting requires separate approval. All work in V2 for this rehearsal was read-only.
+
+Subsequent authorization covered the reviewed roles and Storage round-trip in V2, with Data API disablement conditional on confirming other consumers. Execution stopped because rotation and retirement of the exposed credentials remain unconfirmed. SSL enforcement still needs a maintenance-window dashboard change and a fresh two-leg TLS check. The latest hardening run made no cloud changes.
+
+The project owner subsequently confirmed retirement of the exposed credentials. The restarted audit matched the V2 project reference and authenticated to private Storage, but both PostgreSQL endpoints rejected the saved replacement database credentials. PostgreSQL authentication and both TLS legs must be reverified before applying the reviewed changes. No cloud changes were made in the restarted run.
+
+The corrected private URI now passes Django `SELECT 1` with verify-full. The saved database and Storage project references match the intended V2 project. Client-to-pooler TLS and direct TLS passed. The pooler-to-PostgreSQL leg is still unencrypted. The 43 migrations and private bucket metadata were reverified, and each Data API role still has grants on 15 public tables. The cloud role changes and Storage round-trip remain gated on TLS enforcement. Data API disablement additionally requires confirmation of other consumers.
+
+The verified V2 archive was exported as AES-256 OpenPGP. Decryption matched the prior PostgreSQL archive byte-for-byte, and restore catalog inspection passed. The earlier full isolated restore and ledger reconciliation used the same underlying archive. The separately stored recovery passphrase remains Windows-profile bound. Off-machine escrow and rehearsal remain outstanding.
+
+A fresh local run passed 52 Pytest, 13 Vitest and 9 Playwright tests, migration drift checks, the production frontend build and the Django production WSGI smoke. Deployment checks continued to report only HSTS subdomains and preload policy warnings. This checkpoint records locally verified preparation and the remaining cloud blockers.
